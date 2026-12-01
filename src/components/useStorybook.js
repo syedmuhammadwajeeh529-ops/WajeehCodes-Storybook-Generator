@@ -825,7 +825,7 @@ ${recent}`);
     'Write approximately 5–6 clear, useful sentences in one cohesive paragraph. Expand the selected recommendation into actionable creative direction: explain what should happen, which established characters or story elements matter, how the events should develop, the intended emotional tone or conflict, and a suitable outcome or hook when appropriate. Adapt the length only when the idea genuinely needs more or fewer sentences. Keep the recommendation’s core meaning, do not invent facts that contradict the story, and do not write the chapter itself. Return only the editable chapter idea, with no heading, quotation marks, bullets, or commentary.'
   );
 
-  return parts.join('\\n\\n');
+  return parts.join('\n\n');
 }
 
 // Main hook -------------------------------------------------------------------
