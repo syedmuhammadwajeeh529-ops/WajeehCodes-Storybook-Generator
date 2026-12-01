@@ -317,7 +317,6 @@ function ChapterComposer({
     const expandedPrompt = await onExpandSuggestion(text);
     if (expandedPrompt) {
       setIdea(expandedPrompt);
-      setDetail('');
       if (onError) onError('');
     }
   };
