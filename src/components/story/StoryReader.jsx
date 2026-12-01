@@ -312,12 +312,19 @@ function ChapterComposer({
   const hasIdea = !!(idea && idea.trim());
 
   const pickSuggestion = async (text) => {
-    if (busy || !onExpandSuggestion) return;
+    if (busy || !text?.trim()) return;
+
+    // Fill the existing idea box immediately so the click always has a
+    // visible result, even if the AI expansion request is unavailable.
+    setIdea(text.trim());
+    if (onError) onError('');
+
+    if (!onExpandSuggestion) return;
 
     const expandedPrompt = await onExpandSuggestion(text);
-    if (expandedPrompt) {
-      setIdea(expandedPrompt);
-      if (onError) onError('');
+    // Keep the original recommendation in the box if expansion fails.
+    if (expandedPrompt?.trim()) {
+      setIdea(expandedPrompt.trim());
     }
   };
 
