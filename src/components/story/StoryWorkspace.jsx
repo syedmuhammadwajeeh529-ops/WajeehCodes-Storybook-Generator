@@ -84,6 +84,7 @@ export default function StoryWorkspace(s) {
         {s.book ? (
           <StoryReader
             {...s}
+            onExpandSuggestion={s.expandSuggestion}
             onGenerateNext={s.generateNextChapter}
             onContinueAuto={s.continueAutomatically}
             onRegen={s.regenerateChapter}
