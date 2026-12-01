@@ -804,6 +804,30 @@ function chooseSuggestionPrompt(book, options) {
   return parts.join('\n\n');
 }
 
+
+function expandSuggestionPrompt(book, suggestion) {
+  const parts = [
+    `Turn this short next-chapter suggestion into a complete, specific chapter idea that the author can review and edit before generating Chapter ${getNextChapterNumber(book.chapters || [])} of "${book.title}".`,
+    persistentContext(book),
+    `Selected recommendation (this must remain the central direction): ${suggestion}`
+  ];
+
+  if (book.summary && book.summary.trim()) {
+    parts.push(`Rolling story summary. Preserve established facts, character arcs, and unresolved threads:
+${book.summary}`);
+  }
+
+  const recent = recentChaptersBlock(book, 2200);
+  if (recent) parts.push(`Recent chapter context for immediate continuity and tone:
+${recent}`);
+
+  parts.push(
+    'Write approximately 5–6 clear, useful sentences in one cohesive paragraph. Expand the selected recommendation into actionable creative direction: explain what should happen, which established characters or story elements matter, how the events should develop, the intended emotional tone or conflict, and a suitable outcome or hook when appropriate. Adapt the length only when the idea genuinely needs more or fewer sentences. Keep the recommendation’s core meaning, do not invent facts that contradict the story, and do not write the chapter itself. Return only the editable chapter idea, with no heading, quotation marks, bullets, or commentary.'
+  );
+
+  return parts.join('\n\n');
+}
+
 // Main hook -------------------------------------------------------------------
 
 export default function useStorybook() {
@@ -932,6 +956,37 @@ export default function useStorybook() {
       /* suggestions optional */
     }
   }, []);
+
+  const expandSuggestion = async (suggestion) => {
+    const current = bookRef.current;
+    if (!current || !suggestion?.trim() || statusRef.current !== 'idle') return '';
+
+    setStatus('expanding');
+    setError('');
+
+    try {
+      const result = await callGemini(
+        expandSuggestionPrompt(current, suggestion.trim()),
+        {
+          type: 'object',
+          properties: { prompt: { type: 'string' } },
+          required: ['prompt']
+        }
+      );
+
+      const expandedPrompt = result?.prompt?.trim();
+      if (!expandedPrompt) {
+        throw new Error('The suggestion could not be expanded. Please try again.');
+      }
+
+      return expandedPrompt;
+    } catch (err) {
+      setError(err?.message || 'The suggestion could not be expanded. Please try again.');
+      return '';
+    } finally {
+      setStatus('idle');
+    }
+  };
 
   const startNewStory = useCallback(() => {
     setBook(null);
@@ -1808,6 +1863,7 @@ export default function useStorybook() {
     coverStatus,
     generate,
     generateNextChapter,
+    expandSuggestion,
     continueAutomatically,
     regenerateChapter,
     saveChapterEdit,

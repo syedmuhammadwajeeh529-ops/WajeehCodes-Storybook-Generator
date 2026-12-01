@@ -295,6 +295,7 @@ function ChapterBlock({
 function ChapterComposer({
   nextNumber,
   suggestions,
+  onExpandSuggestion,
   onGenerateNext,
   onContinueAuto,
   onAddManual,
@@ -307,10 +308,18 @@ function ChapterComposer({
   setChapterSettings,
   onError
 }) {
-  const busy = status === 'next' || status === 'story' || status === 'choosing';
+  const busy = status === 'next' || status === 'story' || status === 'choosing' || status === 'expanding';
   const hasIdea = !!(idea && idea.trim());
 
-  const pickSuggestion = (text) => setIdea(text.trim());
+  const pickSuggestion = async (text) => {
+    if (busy || !onExpandSuggestion) return;
+
+    const expandedPrompt = await onExpandSuggestion(text);
+    if (expandedPrompt) {
+      setIdea(expandedPrompt);
+      if (onError) onError('');
+    }
+  };
 
   const submit = () => {
     if (!hasIdea) {
@@ -427,6 +436,13 @@ function ChapterComposer({
         </div>
       )}
 
+      {status === 'expanding' && (
+        <p className="mt-4 inline-flex items-center gap-2 text-sm text-[#57654b]">
+          <Loader2 size={15} className="animate-spin" />
+          Expanding the recommendation into your chapter idea…
+        </p>
+      )}
+
       {status === 'choosing' && (
         <p className="mt-4 inline-flex items-center gap-2 text-sm text-[#57654b]">
           <Loader2 size={15} className="animate-spin" />
@@ -495,6 +511,7 @@ export default function StoryReader({
   status,
   error,
   suggestions,
+  onExpandSuggestion,
   saving,
   coverStatus,
   chapterSettings,
@@ -777,6 +794,7 @@ export default function StoryReader({
       <ChapterComposer
         nextNumber={nextNumber}
         suggestions={suggestions}
+        onExpandSuggestion={onExpandSuggestion}
         onGenerateNext={handleGenerateNext}
         onContinueAuto={onContinueAuto}
         onAddManual={handleAddManual}
