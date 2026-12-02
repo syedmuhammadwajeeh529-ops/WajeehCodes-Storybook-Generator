@@ -1,4 +1,3 @@
-
 import http from "node:http";
 import { generateStructured } from "./gemini.js";
 import {
@@ -18,11 +17,34 @@ const ALLOWED_ORIGINS = new Set(
     .filter(Boolean)
 );
 
+let databaseUnavailableLogged = false;
+
 function writeJson(res, status, payload) {
   res.writeHead(status, {
     "Content-Type": "application/json"
   });
   res.end(JSON.stringify(payload));
+}
+
+function isDatabaseConnectionError(error) {
+  if (!error) return false;
+
+  if (
+    ["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "PROTOCOL_CONNECTION_LOST"]
+      .includes(error.code)
+  ) {
+    return true;
+  }
+
+  return Array.isArray(error.errors) &&
+    error.errors.some(isDatabaseConnectionError);
+}
+
+async function runDatabaseOperation(operation) {
+  const result = await operation();
+  // A successful query means a previous database outage has recovered.
+  databaseUnavailableLogged = false;
+  return result;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -80,19 +102,27 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      writeJson(res, 201, await createBook(data));
+      writeJson(
+        res,
+        201,
+        await runDatabaseOperation(() => createBook(data))
+      );
       return;
     }
 
     if (req.url.startsWith("/api/books/query")) {
-      writeJson(res, 200, await listBooks(data.limit));
+      writeJson(
+        res,
+        200,
+        await runDatabaseOperation(() => listBooks(data.limit))
+      );
       return;
     }
 
     const getBookMatch = req.url.match(/^\/api\/books\/(\d+)\/get$/);
 
     if (getBookMatch) {
-      const book = await getBook(getBookMatch[1]);
+      const book = await runDatabaseOperation(() => getBook(getBookMatch[1]));
 
       if (!book) {
         writeJson(res, 404, { error: "Book not found" });
@@ -106,7 +136,9 @@ const server = http.createServer(async (req, res) => {
     const updateBookMatch = req.url.match(/^\/api\/books\/(\d+)$/);
 
     if (updateBookMatch) {
-      const book = await updateBook(updateBookMatch[1], data);
+      const book = await runDatabaseOperation(() =>
+        updateBook(updateBookMatch[1], data)
+      );
 
       if (!book) {
         writeJson(res, 404, { error: "Book not found" });
@@ -120,7 +152,9 @@ const server = http.createServer(async (req, res) => {
     const deleteBookMatch = req.url.match(/^\/api\/books\/(\d+)\/delete$/);
 
     if (deleteBookMatch) {
-      const deleted = await deleteBook(deleteBookMatch[1]);
+      const deleted = await runDatabaseOperation(() =>
+        deleteBook(deleteBookMatch[1])
+      );
 
       if (!deleted) {
         writeJson(res, 404, { error: "Book not found" });
@@ -133,6 +167,22 @@ const server = http.createServer(async (req, res) => {
 
     writeJson(res, 404, { error: "Not found" });
   } catch (error) {
+    if (isDatabaseConnectionError(error)) {
+      if (!databaseUnavailableLogged) {
+        console.error(
+          "MySQL is unavailable. Start the MySQL service and verify MYSQL_HOST, MYSQL_PORT, and MYSQL_DATABASE in .env.",
+          error
+        );
+        databaseUnavailableLogged = true;
+      }
+
+      writeJson(res, 503, {
+        code: "DATABASE_UNAVAILABLE",
+        error: "The Storybook database is unavailable. Make sure MySQL Server is running and check MYSQL_HOST, MYSQL_PORT, and MYSQL_DATABASE in your .env file."
+      });
+      return;
+    }
+
     console.error("API error:", error);
     writeJson(res, 500, { error: error?.message || "Server error" });
   }
