@@ -5,20 +5,8 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import ScrollToTop from './components/ScrollToTop';
 import Home from '@/pages/Home';
-
+import { NexusAuthProvider } from '@/lib/NexusAuthContext';
 function App() {
-  return (
-    <QueryClientProvider client={queryClientInstance}>
-      <Router>
-        <ScrollToTop />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="*" element={<PageNotFound />} />
-        </Routes>
-      </Router>
-      <Toaster />
-    </QueryClientProvider>
-  )
+ return <NexusAuthProvider><QueryClientProvider client={queryClientInstance}><Router><ScrollToTop/><Routes><Route path="/" element={<Home/>}/><Route path="*" element={<PageNotFound/>}/></Routes></Router><Toaster/></QueryClientProvider></NexusAuthProvider>;
 }
-
 export default App
