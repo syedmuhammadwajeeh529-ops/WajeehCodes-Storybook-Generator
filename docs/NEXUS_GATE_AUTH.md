@@ -5,7 +5,7 @@ Story Canvas AI uses Nexus Gate as its shared Wajeeh Codes identity provider.
 ## Local configuration
 
 1. Configure and run the Nexus Gate API from the NexusGate-API repository.
-2. In this repository, copy `server/.env.example` to `server/.env`.
+2. In this repository, copy the root `.env.example` to `.env`. The existing npm server script loads this root file.
 3. Set the Storybook MySQL values in `server/.env`.
 4. Set `NEXUS_JWT_SECRET` to the exact same secret as Nexus Gate's server-side `JWT_SECRET`. Keep both secrets private.
 5. In the frontend environment, set:
