@@ -22,6 +22,14 @@ function resolveRange(mode, wordMin, wordMax) {
 }
 
 // API helpers -----------------------------------------------------------------
+function bookHeaders() {
+  const token = localStorage.getItem('nexus_gate_access_token');
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  };
+}
+
 
 async function callGemini(prompt, schema) {
   const response = await fetch(apiUrl('/api/gemini'), {
@@ -47,7 +55,7 @@ async function callGemini(prompt, schema) {
 async function createBookApi(book) {
   const response = await fetch(apiUrl('/api/books'), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: bookHeaders(),
     body: JSON.stringify(book)
   });
 
@@ -70,7 +78,7 @@ async function listBooksApi(limit = 50) {
     apiUrl(`/api/books/query?limit=${encodeURIComponent(limit)}`),
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: bookHeaders(),
       body: JSON.stringify({ limit })
     }
   );
@@ -94,7 +102,7 @@ async function getBookApi(id) {
     apiUrl(`/api/books/${encodeURIComponent(id)}/get`),
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: bookHeaders(),
       body: JSON.stringify({})
     }
   );
@@ -118,7 +126,7 @@ async function updateBookApi(id, updates) {
     apiUrl(`/api/books/${encodeURIComponent(id)}`),
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: bookHeaders(),
       body: JSON.stringify(updates)
     }
   );
@@ -142,7 +150,7 @@ async function deleteBookApi(id) {
     apiUrl(`/api/books/${encodeURIComponent(id)}/delete`),
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: bookHeaders(),
       body: JSON.stringify({})
     }
   );
