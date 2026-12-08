@@ -97,11 +97,6 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.url === "/api/books") {
-      if (!data.title) {
-        writeJson(res, 400, { error: "title is required" });
-        return;
-      }
-
       writeJson(
         res,
         201,
