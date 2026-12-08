@@ -97,6 +97,11 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.url === "/api/books") {
+      if (typeof data.title !== "string" || !data.title.trim()) {
+        writeJson(res, 400, { error: "A generated or custom title is required" });
+        return;
+      }
+
       writeJson(
         res,
         201,
