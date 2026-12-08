@@ -836,6 +836,7 @@ export default function useStorybook() {
   const [view, setView] = useState('start');
   const [bookshelf, setBookshelf] = useState([]);
   const [idea, setIdea] = useState('');
+  const [bookTitle, setBookTitle] = useState('');
   const [config, setConfig] = useState(DEFAULT_CONFIG);
   const [characters, setCharacters] = useState([]);
   const [setting, setSetting] = useState('');
@@ -991,6 +992,7 @@ export default function useStorybook() {
   const startNewStory = useCallback(() => {
     setBook(null);
     setIdea('');
+    setBookTitle('');
     setCharacters([]);
     setSetting('');
     setConfig(DEFAULT_CONFIG);
@@ -1006,6 +1008,7 @@ export default function useStorybook() {
     setView('start');
     setStarted(false);
     setIdea('');
+    setBookTitle('');
     setCharacters([]);
     setSetting('');
     setConfig(DEFAULT_CONFIG);
@@ -1063,7 +1066,10 @@ export default function useStorybook() {
         );
       }
 
-      const title = (res?.title && res.title.trim()) || titleGuess;
+      const title = bookTitle.trim() || (res?.title && res.title.trim()) ||
+        (ch.heading && ch.heading.trim()) ||
+        `${base.idea.slice(0, 48).trim()}${base.idea.length > 48 ? '…' : ''}` ||
+        'Untitled Story';
 
       const body = await ensureChapterLength(
         base,
@@ -1689,16 +1695,12 @@ export default function useStorybook() {
     return true;
   };
 
-  // Save Story saves metadata such as the title, not unsaved chapter drafts.
-  // A story cannot be saved to My Stories unless it has at least one saved chapter.
+  // Save Story updates its title without changing chapter persistence.
   const saveStory = async (title) => {
     const current = bookRef.current;
     if (!current?.id) return;
-
-    if (savedChaptersOnly(current.chapters || []).length === 0) {
-      setError(
-        'Save at least one chapter before saving this story to My Stories.'
-      );
+    if (!title?.trim()) {
+      setError('Please enter a book title.');
       return;
     }
 
@@ -1706,10 +1708,10 @@ export default function useStorybook() {
     setError('');
 
     try {
-      const next = { ...current, title };
+      const next = { ...current, title: title.trim() };
       setBook(next);
 
-      await updateBook(current.id, { title });
+      await updateBook(current.id, { title: title.trim() });
       await loadBookshelf();
     } catch (err) {
       setError(err?.message || 'The story could not be saved.');
@@ -1848,6 +1850,8 @@ export default function useStorybook() {
     loadBookshelf,
     idea,
     setIdea,
+    bookTitle,
+    setBookTitle,
     config,
     setConfig,
     characters,
