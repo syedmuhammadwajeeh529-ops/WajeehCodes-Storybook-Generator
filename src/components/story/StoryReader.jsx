@@ -551,10 +551,6 @@ export default function StoryReader({
   const chapters = book.chapters || [];
   const nextNumber = chapters.length + 1;
 
-  const savedChapterCount = chapters.filter(
-    (chapter) => chapter?.saved === true
-  ).length;
-
   const readingStory =
     playback.status !== 'idle' && playback.mode === 'story';
 
