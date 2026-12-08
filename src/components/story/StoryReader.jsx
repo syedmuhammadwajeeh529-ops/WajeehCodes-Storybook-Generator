@@ -551,10 +551,6 @@ export default function StoryReader({
   const chapters = book.chapters || [];
   const nextNumber = chapters.length + 1;
 
-  const savedChapterCount = chapters.filter(
-    (chapter) => chapter?.saved === true
-  ).length;
-
   const readingStory =
     playback.status !== 'idle' && playback.mode === 'story';
 
@@ -567,8 +563,8 @@ export default function StoryReader({
     setDetail('');
     setComposerNote('');
     setAutoEdit({ index: -1, nonce: 0 });
-    setTitle(book.title);
-    setEditingTitle(false);
+    setTitle(book.title || '');
+    setEditingTitle(!book.title?.trim() || /^(untitled(?: story| book)?|new book|book title)$/i.test(book.title.trim()));
   }, [book.id, book.title, stop]);
 
   const handleAddManual = () => {
@@ -601,6 +597,7 @@ export default function StoryReader({
 
           {editingTitle ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
+              <p className="w-full text-sm text-[#847e70]">Give this book a title, or keep editing and choose one later.</p>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -610,10 +607,12 @@ export default function StoryReader({
               <button
                 type="button"
                 onClick={() => {
-                  onSaveStory(title);
-                  setEditingTitle(false);
+                  if (title.trim()) {
+                    onSaveStory(title.trim());
+                    setEditingTitle(false);
+                  }
                 }}
-                disabled={saving || savedChapterCount === 0}
+                disabled={saving || !title.trim()}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#c5c0b2] bg-white text-[#3c4436] px-4 py-2 text-sm font-semibold hover:bg-[#f4f1e9] disabled:opacity-60"
               >
                 <Check size={15} />

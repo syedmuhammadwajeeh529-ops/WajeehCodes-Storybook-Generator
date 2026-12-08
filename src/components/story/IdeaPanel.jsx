@@ -3,7 +3,7 @@ import { Sparkles, BookOpenText } from 'lucide-react';
 import VoiceInput from './VoiceInput';
 import { GenrePicker, ChapterLengthPicker, SettingInput, CharacterSection, PerspectivePicker, AudiencePicker, FormatPicker, LanguagePicker } from './StoryConfig';
 
-export default function IdeaPanel({ idea, onIdeaChange, config, setConfig, characters, setCharacters, setting, setSetting, chapterSettings, setChapterSettings, status, error, onGenerate }) {
+export default function IdeaPanel({ idea, onIdeaChange, bookTitle, onBookTitleChange, config, setConfig, characters, setCharacters, setting, setSetting, chapterSettings, setChapterSettings, status, error, onGenerate }) {
   const busy = status === 'story' || status === 'regen';
   const steps = ['Story idea', 'Story settings', 'Characters', 'Setting', 'Chapter 1', 'Generate'];
   return <form onSubmit={(e) => { e.preventDefault(); if (idea.trim() && !busy) onGenerate(); }} className="space-y-5">
@@ -25,6 +25,11 @@ export default function IdeaPanel({ idea, onIdeaChange, config, setConfig, chara
     </div>
 
     {idea.trim().length > 0 && <div className="space-y-4">
+      <div>
+        <label htmlFor="book-title" className="block text-xs font-bold tracking-[0.18em] uppercase text-[#746e62] mb-1.5">Book title <span className="font-normal normal-case tracking-normal text-[#a7a094]">(optional)</span></label>
+        <input id="book-title" type="text" value={bookTitle} onChange={(event) => onBookTitleChange(event.target.value)} maxLength={160} placeholder="Leave blank and AI will name your book" className="w-full rounded-xl border border-[#d7d0c3] bg-[#fffdf8] px-4 py-3 text-sm text-[#22251f] placeholder:text-[#a7a094] focus:outline-none focus:ring-2 focus:ring-[#57654b]/30 focus:border-[#57654b]" />
+        <p className="mt-1 text-xs text-[#847e70]">Use your own title, or let AI create one from your story idea.</p>
+      </div>
       <div>
         <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-[#746e62] mb-2">Story settings <span className="font-normal normal-case text-[#a7a094]">— apply to the whole story</span></p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

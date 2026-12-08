@@ -41,6 +41,8 @@ export default function StoryWorkspace(s) {
             <IdeaPanel
               idea={s.idea}
               onIdeaChange={s.setIdea}
+              bookTitle={s.bookTitle}
+              onBookTitleChange={s.setBookTitle}
               config={s.config}
               setConfig={s.setConfig}
               characters={s.characters}
