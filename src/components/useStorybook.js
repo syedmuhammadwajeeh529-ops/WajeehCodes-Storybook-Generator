@@ -1054,6 +1054,7 @@ export default function useStorybook() {
     setIdea('');
     setCharacters([]);
     setSetting('');
+    setStorySettings(DEFAULT_STORY_SETTINGS);
     setConfig(DEFAULT_CONFIG);
     setChapterSettings(DEFAULT_CHAPTER);
     setError('');
@@ -1149,7 +1150,7 @@ export default function useStorybook() {
         id: created.id,
         title,
         ...base,
-        genre: chapterSettings.genre,
+        genre: selectionString(chapterSettings.genre),
         chapters: [newCh]
       };
 
@@ -1285,10 +1286,11 @@ export default function useStorybook() {
         heading: (ch.heading || `Chapter ${chapterNumber}`).trim(),
         body,
         mode: 'ai',
-        genre: chapterSettings.genre,
+        genre: selectionString(chapterSettings.genre),
         lengthMode: chapterSettings.lengthMode,
         wordMin: chapterSettings.wordMin,
         wordMax: chapterSettings.wordMax,
+        creativeSettings: { tone: chapterSettings.tone, pacing: chapterSettings.pacing, ending: chapterSettings.ending, sceneFocus: chapterSettings.sceneFocus, instructions: chapterSettings.instructions },
         wordCount: countWords(body),
         chapter_number: chapterNumber,
         saved: false
@@ -1490,6 +1492,9 @@ export default function useStorybook() {
     ) {
       parts.push(`Preserve the genre for this ${entryLabel}: ${oldCh.genre}.`);
     }
+
+    const oldCreativeSettings = chapterDirectionText(oldCh?.creativeSettings || {});
+    if (oldCreativeSettings) parts.push(oldCreativeSettings);
 
     const [min, max] = resolveRange(
       oldCh?.lengthMode,
@@ -1793,7 +1798,7 @@ export default function useStorybook() {
       idea: saved.idea || '',
       perspective: saved.perspective || 'Auto',
       audience: saved.audience || 'Auto',
-      format: saved.format || 'Auto',
+      format: saved.format || 'Novel',
       language: saved.language || 'Auto',
       genre: saved.genre || 'Auto',
       characters: saved.characters || [],
