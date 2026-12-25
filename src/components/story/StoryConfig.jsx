@@ -75,7 +75,7 @@ function MultiPick({ label, values, options, onChange, descriptions, hint, exclu
   </div>;
 }
 
-function TextInput({ label, hint, value, onChange, placeholder, type = 'text', voice = false, min, max }) {
+function TextInput({ label, hint, value, onChange, placeholder, type = 'text', voice = type !== 'number', min, max }) {
   return <label className="block">
     <span className="block text-[11px] font-semibold tracking-wide text-[#8b887c] mb-1.5 capitalize">{label}</span>
     {voice ? (
@@ -83,6 +83,8 @@ function TextInput({ label, hint, value, onChange, placeholder, type = 'text', v
         value={value ?? ''}
         onChange={onChange}
         placeholder={placeholder}
+        multiline={false}
+        type={type}
         className="w-full rounded-xl border border-[#d7d0c3] bg-[#fffdf8] px-3.5 py-2.5 text-sm text-[#2c342b] placeholder:text-[#a7a094] focus:outline-none focus:ring-1 focus:ring-[#57654b]/40"
       />
     ) : (
@@ -103,9 +105,9 @@ function TextInput({ label, hint, value, onChange, placeholder, type = 'text', v
 function TextAreaInput({ label, hint, value, onChange, placeholder, rows = 3 }) {
   return <label className="block">
     <span className="block text-[11px] font-semibold tracking-wide text-[#8b887c] mb-1.5">{label}</span>
-    <textarea
+    <VoiceInput
       value={value ?? ''}
-      onChange={e => onChange(e.target.value)}
+      onChange={onChange}
       placeholder={placeholder}
       rows={rows}
       className="w-full resize-y rounded-xl border border-[#d7d0c3] bg-[#fffdf8] px-3.5 py-2.5 text-sm leading-relaxed text-[#2c342b] placeholder:text-[#a7a094] focus:outline-none focus:ring-1 focus:ring-[#57654b]/40"
