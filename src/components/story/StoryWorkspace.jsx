@@ -47,6 +47,8 @@ export default function StoryWorkspace(s) {
               setCharacters={s.setCharacters}
               setting={s.setting}
               setSetting={s.setSetting}
+              storySettings={s.storySettings}
+              setStorySettings={s.setStorySettings}
               chapterSettings={s.chapterSettings}
               setChapterSettings={s.setChapterSettings}
               status={s.status}

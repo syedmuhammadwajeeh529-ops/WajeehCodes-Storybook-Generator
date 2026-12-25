@@ -1,9 +1,28 @@
 import { useState, useCallback, useRef } from 'react';
-import { CHAPTER_RANGES } from './story/storyOptions';
+import { CHAPTER_RANGES, FORMAT_DESCRIPTIONS } from './story/storyOptions';
 import { generateInitialCover, maybeRefreshCover } from './story/coverGenerator';
 import { apiUrl } from '../lib/api';
 
 // Word-count helpers -----------------------------------------------------------
+
+const normalizeSelections = (value, fallback = ['Auto']) => {
+  const values = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(/\s+\+\s+/).map(item => item.trim()).filter(Boolean)
+      : [];
+  return values.length ? values : fallback;
+};
+
+const selectionString = (value, fallback = ['Auto']) => normalizeSelections(value, fallback).join(' + ');
+const primarySelection = (value, fallback = 'Auto') => {
+  const selected = normalizeSelections(value, [fallback]);
+  return selected.includes('Auto') ? 'Auto' : (selected[0] || fallback);
+};
+
+const normalizePerspective = value => ['First person', 'Second person', 'Third person'].includes(value) ? value : 'Third person';
+const normalizeAudience = value => normalizeSelections(value).map(item => ({ 'Young adult': 'Young adults', Adult: 'Adults' }[item] || item));
+const normalizeFormat = value => normalizeSelections(value, ['Auto']).map(item => item === 'Episodic' ? 'Episodic series' : item);
 
 const countWords = (text) =>
   (text || '').trim()
@@ -206,17 +225,37 @@ function getNextChapterNumber(chapters = []) {
 // Prompt schemas ---------------------------------------------------------------
 
 const DEFAULT_CONFIG = {
-  perspective: 'Auto',
-  audience: 'Auto',
-  format: 'Auto',
+  perspective: 'Third person',
+  audience: ['Auto'],
+  format: ['Auto'],
   language: 'Auto'
 };
 
+const DEFAULT_STORY_SETTINGS = {
+  timeAtmosphere: '',
+  narrativeTense: 'Auto',
+  plotStructure: 'Auto',
+  worldRules: '',
+  worldDetails: '',
+  themes: '',
+  tone: '',
+  proseStyle: '',
+  pacing: '',
+  contentBoundaries: '',
+  customInstructions: ''
+};
+
 const DEFAULT_CHAPTER = {
-  genre: 'Auto',
+  genre: ['Auto'],
+  customGenre: '',
   lengthMode: 'Short',
   wordMin: '',
-  wordMax: ''
+  wordMax: '',
+  tone: '',
+  pacing: '',
+  ending: '',
+  sceneFocus: '',
+  instructions: ''
 };
 
 const mapLegacyLength = (s) => {
@@ -300,6 +339,8 @@ function buildCharacterText(characters = []) {
       .map(
         (c) =>
           `- ${c.name.trim()}${
+            c.age?.toString().trim() ? ` (age: ${c.age.toString().trim()})` : ''
+          }${
             c.role?.trim() ? ` — ${c.role.trim()}` : ''
           }${
             c.personality?.trim()
@@ -324,61 +365,46 @@ function buildCharacterText(characters = []) {
 function perspectiveDirective(option) {
   switch (option) {
     case 'First person':
-      return 'Narrative perspective: First person — narrate from inside a single viewpoint character using "I"; show only what that character sees, thinks and learns. Maintain this voice and its opinionated, limited view throughout the story.';
-
+      return 'Narrative perspective: First person — use I/me/my from one viewpoint character. Reveal only what that narrator experiences, remembers, believes, or learns. Keep the voice consistent.';
     case 'Second person':
-      return 'Narrative perspective: Second person — address the protagonist as "you", placing the reader inside the story. Keep this "you" voice throughout.';
-
-    case 'Third person limited':
-      return 'Narrative perspective: Third person limited — narrate with "he/she/they" but stay tightly inside one viewpoint character per scene, revealing only what that character perceives, knows and feels.';
-
-    case 'Third person omniscient':
-      return 'Narrative perspective: Third person omniscient — narrate with "he/she/they" from an all-knowing vantage, freely showing any character\'s thoughts, feelings and unseen events.';
-
+      return 'Narrative perspective: Second person — address the protagonist as you/your and place the reader inside the experience. Keep the second-person voice consistent and natural.';
+    case 'Third person':
+      return 'Narrative perspective: Third person — narrate using character names and he/she/they pronouns. Use a clear, consistent viewpoint; default to third-person limited unless the author explicitly requests an all-knowing narrator.';
     default:
       return '';
   }
 }
 
 function audienceDirective(option) {
-  switch (option) {
-    case 'Children':
-      return 'Audience: Children — write for young readers: short sentences, simple vocabulary, concrete imagery, mild stakes, a warm and kind tone, and no dark, violent or mature content. Explain unfamiliar ideas plainly. This adjusts style only; keep the plot and facts intact.';
-
-    case 'Young adult':
-      return 'Audience: Young adult — write for teen readers: engaging, approachable language with moments of depth; themes of identity, growth, friendship and firsts; emotional but not graphic. Keep it fast-moving and relatable.';
-
-    case 'Adult':
-      return 'Audience: Adult — write for adult readers: richer and more sophisticated prose, mature themes handled seriously, morally nuanced characters, and no requirement to soften complexity.';
-
-    case 'All ages':
-      return 'Audience: All ages — write to engage readers of every age: clear but vivid prose, broad appeal, uplifting values, and nothing that excludes children or feels too young for adults.';
-
-    default:
-      return '';
-  }
+  const selected = normalizeSelections(option);
+  if (selected.includes('Auto')) return '';
+  const guidance = {
+    'Children': 'children (roughly ages 6–12): clear vocabulary, concrete imagery, age-appropriate complexity and emotional safety',
+    'Children: boys': 'boys in the children’s age range, without relying on gender stereotypes',
+    'Children: girls': 'girls in the children’s age range, without relying on gender stereotypes',
+    'Teenagers': 'teenagers (roughly ages 13–17): relatable language, meaningful agency, identity and growing independence',
+    'Teenage boys': 'teenage boys, without relying on gender stereotypes or assuming every reader has the same interests',
+    'Teenage girls': 'teenage girls, without relying on gender stereotypes or assuming every reader has the same interests',
+    'Young adults': 'young adults (roughly ages 18–25): nuanced themes, layered relationships and accessible sophisticated prose',
+    'Young adult men': 'young adult men, without relying on gender stereotypes',
+    'Young adult women': 'young adult women, without relying on gender stereotypes',
+    'Adults': 'adult readers (18+): nuanced themes, complex motivations and mature literary treatment',
+    'Adult men': 'adult men, without relying on gender stereotypes',
+    'Adult women': 'adult women, without relying on gender stereotypes',
+    'All ages': 'readers across age groups: accessible but vivid prose and broadly understandable themes'
+  };
+  return 'Audience: write for these selected reader groups: ' + selected.map(item => guidance[item] || item).join('; ') + '. When groups are combined, use inclusive language and balance accessibility with depth. Do not use gender stereotypes. Audience selection guides language and treatment, not the plot or characters.';
 }
 
 function formatDirective(option) {
-  switch (option) {
-    case 'Auto':
-      return 'Story format: Auto — choose the most suitable narrative structure for the story idea. Decide whether it works best as a continuous novel, connected serialized installments, a collection of complete short stories, or self-contained episodes. Follow the chosen structure consistently throughout the book.';
-
-    case 'Novel':
-      return 'Story format: Novel — write one continuous, connected narrative across chapters. Develop the main plot, characters, relationships, and conflicts over time. Chapters should advance the larger story, and major story arcs should be resolved at appropriate points rather than prematurely.';
-
-    case 'Serialized chapters':
-      return 'Story format: Serialized chapters — write connected installments in an ongoing narrative. Each installment should deliver meaningful progress and a satisfying development, while leaving an appropriate unresolved question, discovery, or hook to encourage the next installment. Maintain continuity across installments.';
-
-    case 'Short story collection':
-      return 'Story format: Short story collection — each new entry must be a distinct, complete short story with its own central situation, development, and satisfying resolution. Stories may share a setting, themes, or characters, but each must have its own plot and ending. Do not merely continue the previous entry as another chapter of the same plot.';
-
-    case 'Episodic':
-      return 'Story format: Episodic — write self-contained episodes featuring a recurring cast, setting, or premise. Each episode should have its own central event, beginning, development, and resolution. Ongoing character development and longer storylines may continue between episodes, but the main event of each episode should reach a satisfying conclusion.';
-
-    default:
-      return '';
+  const selected = normalizeSelections(option);
+  if (selected.includes('Auto')) {
+    return 'Story format: choose the most suitable supported structure for the idea and keep it consistent throughout the work. Default to a continuous novel-style narrative unless the idea clearly calls for a screenplay, stage play, comic script, interactive story, poetry, audio drama, collection, or episodic structure. When choosing a non-prose format, use that format’s actual layout rather than ordinary novel paragraphs.';
   }
+  const descriptions = selected.map(item => FORMAT_DESCRIPTIONS[item] || item);
+  return 'Story format selection (in priority order): ' + selected.join(' + ') +
+    '. Use the first selection as the primary structure. Apply additional selections as compatible structural modifiers, not as competing templates. If structures conflict, preserve the primary format and borrow only compatible features from the others. Formatting requirements: ' +
+    descriptions.join(' | ') + '. The visible output must actually follow the selected structure; do not present every format as ordinary novel prose.';
 }
 
 function languageDirective(option) {
@@ -416,6 +442,34 @@ function storyLevelText(book) {
   return parts.join('\n');
 }
 
+function storySettingsText(settings = {}) {
+  const labels = [
+    ['timeAtmosphere', 'Time and atmosphere'],
+    ['narrativeTense', 'Narrative tense'],
+    ['plotStructure', 'Plot structure'],
+    ['worldRules', 'World consistency rules'],
+    ['worldDetails', 'Worldbuilding details'],
+    ['themes', 'Themes and motifs'],
+    ['tone', 'Overall tone and mood'],
+    ['proseStyle', 'Narrative / prose style'],
+    ['pacing', 'Story pacing'],
+    ['contentBoundaries', 'Content boundaries and preferences'],
+    ['customInstructions', 'Custom story instructions']
+  ];
+  return labels.filter(([key]) => typeof settings[key] === 'string' && settings[key].trim() && settings[key] !== 'Auto')
+    .map(([key, label]) => label + ': ' + settings[key].trim()).join('\n');
+}
+
+function chapterDirectionText(settings = {}) {
+  const labels = [
+    ['tone', 'Chapter tone'], ['pacing', 'Chapter pacing'],
+    ['ending', 'Ending preference'], ['sceneFocus', 'Scene focus'],
+    ['instructions', 'Chapter instructions']
+  ];
+  return labels.filter(([key]) => settings[key]?.trim())
+    .map(([key, label]) => label + ': ' + settings[key].trim()).join('\n');
+}
+
 function persistentContextStyleFree(book) {
   const parts = [];
 
@@ -435,6 +489,8 @@ function persistentContextStyleFree(book) {
 
   const charText = buildCharacterText(book.characters || []);
   if (charText) parts.push(charText);
+  const worldSettings = storySettingsText(book.storySettings);
+  if (worldSettings) parts.push(worldSettings);
 
   return parts.join('\n\n');
 }
@@ -461,6 +517,8 @@ function persistentContext(book) {
 
   const charText = buildCharacterText(book.characters || []);
   if (charText) parts.push(charText);
+  const worldSettings = storySettingsText(book.storySettings);
+  if (worldSettings) parts.push(worldSettings);
 
   return parts.join('\n\n');
 }
@@ -504,17 +562,9 @@ function recentChaptersBlock(book, maxChars) {
 
 function chapterGenreText(book, index) {
   const ch = (book.chapters || [])[index];
-
-  if (
-    ch &&
-    ch.genre &&
-    ch.genre !== 'Auto' &&
-    ch.genre !== 'Custom'
-  ) {
-    return ch.genre;
-  }
-
-  return '';
+  const selected = normalizeSelections(ch?.genre, []).filter(item => item !== 'Auto' && item !== 'Custom');
+  if (normalizeSelections(ch?.genre, []).includes('Custom') && ch?.customGenre?.trim()) selected.push(ch.customGenre.trim());
+  return selected.join(' + ');
 }
 
 function sharedContext(book) {
@@ -550,15 +600,26 @@ function sharedContext(book) {
   return parts.join('\n\n');
 }
 
+function formatEntryLabel(format) {
+  const labels = {
+    'Short story collection': 'short story', 'Episodic series': 'episode',
+    'Screenplay': 'screenplay sequence', 'Stage play': 'play scene',
+    'Graphic novel / comic script': 'comic-script entry', 'Interactive fiction': 'interactive-fiction scene',
+    'Poetry collection': 'poem', 'Flash fiction collection': 'flash-fiction piece',
+    'Audio drama': 'audio-drama episode'
+  };
+  return labels[format] || 'chapter';
+}
+
 function genPrompt(book, currentInstruction, chapterSettings) {
   const parts = [];
   const nextNumber = getNextChapterNumber(book.chapters || []);
-  const format = book.format || 'Auto';
+  const format = primarySelection(book.format, 'Novel');
 
   const continuationInstruction =
     format === 'Short story collection'
       ? 'Write a new, distinct short story for this entry. Give it its own beginning, development, and satisfying ending. It may reuse the established world or characters, but do not simply continue the previous story’s central plot.'
-      : format === 'Episodic'
+      : format === 'Episodic series'
         ? 'Write a self-contained episode with its own central event and satisfying resolution. Maintain continuity with established characters and longer storylines where appropriate, but resolve the main event of this episode.'
         : format === 'Novel'
           ? 'Continue the same connected narrative, advancing the larger plot and developing characters and conflicts naturally across chapters.'
@@ -566,26 +627,12 @@ function genPrompt(book, currentInstruction, chapterSettings) {
             ? 'Continue the ongoing serialized narrative. Make meaningful progress in this installment and end with an appropriate hook or unresolved question that encourages the next installment.'
             : 'Choose the narrative structure best suited to the story idea and keep it consistent. Maintain continuity where appropriate and give each entry an ending that suits the chosen structure.';
 
-  const entryLabel =
-    format === 'Short story collection'
-      ? 'short story'
-      : format === 'Episodic'
-        ? 'episode'
-        : 'chapter';
+  const entryLabel = formatEntryLabel(format);
 
-  const lengthLabel =
-    format === 'Short story collection'
-      ? 'this short story ONLY'
-      : format === 'Episodic'
-        ? 'this episode ONLY'
-        : 'this chapter ONLY';
+  const lengthLabel = 'this ' + entryLabel + ' ONLY';
 
   parts.push(
-    format === 'Short story collection'
-      ? `Write Short Story ${nextNumber} in the collection "${book.title}".`
-      : format === 'Episodic'
-        ? `Write Episode ${nextNumber} of "${book.title}".`
-        : `Write Chapter ${nextNumber} of the story "${book.title}".`
+    `Write ${entryLabel.charAt(0).toUpperCase() + entryLabel.slice(1)} ${nextNumber} of "${book.title}". Use the selected format's natural heading and internal structure.`
   );
 
   parts.push(persistentContext(book));
@@ -616,14 +663,15 @@ function genPrompt(book, currentInstruction, chapterSettings) {
     );
   }
 
-  const genre =
-    chapterSettings?.genre &&
-    chapterSettings.genre !== 'Auto' &&
-    chapterSettings.genre !== 'Custom'
-      ? `Genre for this ${entryLabel}: ${chapterSettings.genre}.`
-      : `Genre for this ${entryLabel}: choose one that fits the story idea and the direction of the narrative.`;
-
+  const selectedGenres = normalizeSelections(chapterSettings?.genre);
+  const genreNames = selectedGenres.filter(item => item !== 'Auto' && item !== 'Custom');
+  if (selectedGenres.includes('Custom') && chapterSettings?.customGenre?.trim()) genreNames.push(chapterSettings.customGenre.trim());
+  const genre = genreNames.length
+    ? 'Genre blend for this ' + entryLabel + ': primary genre ' + genreNames[0] + '; supporting genres ' + (genreNames.slice(1).join(', ') || 'none') + '. Blend them naturally without letting secondary genres overpower the primary genre.'
+    : 'Genre for this ' + entryLabel + ': choose one that fits the story idea and the direction of the narrative.';
   parts.push(genre);
+  const chapterDirection = chapterDirectionText(chapterSettings);
+  if (chapterDirection) parts.push(chapterDirection);
 
   const [min, max] = resolveRange(
     chapterSettings?.lengthMode,
@@ -652,6 +700,18 @@ function genPrompt(book, currentInstruction, chapterSettings) {
   }
 
   parts.push(continuationInstruction);
+  const selectedFormats = normalizeSelections(book.format);
+  if (selectedFormats.includes('Serialized chapters') && ['Novel', 'Novella', 'Episodic series'].includes(format) && format !== 'Serialized chapters') {
+    parts.push('Serialized-chapter modifier: shape each installment with meaningful development and a compelling forward-looking hook, while preserving the primary format.');
+  }
+  if (format === 'Novella') parts.push('Keep the narrative focused and compact, with a smaller cast, limited subplots, and a clear central conflict.');
+  if (format === 'Flash fiction collection') parts.push('Make this entry a distinct, very short, complete piece with a clear narrative or emotional turn.');
+  if (format === 'Screenplay') parts.push('Use screenplay formatting: INT./EXT. scene headings, visual action, character cues and dialogue blocks. Avoid novel-style interior narration.');
+  if (format === 'Stage play') parts.push('Use stage-play formatting: ACT and SCENE headings, concise stage directions, character names and performable dialogue.');
+  if (format === 'Graphic novel / comic script') parts.push('Use PAGE and PANEL units, visual descriptions, captions, dialogue and sound effects.');
+  if (format === 'Interactive fiction') parts.push('Use scene prose followed by clearly labelled reader choices and meaningful branch consequences. Never choose for the reader.');
+  if (format === 'Poetry collection') parts.push('Use poem titles, deliberate line breaks and stanza spacing, not ordinary prose paragraphs.');
+  if (format === 'Audio drama') parts.push('Use scene labels, character dialogue and clearly marked SFX and MUSIC cues, focusing on audible information.');
 
   const outputInstruction =
     book.chapters?.length
@@ -665,19 +725,14 @@ function genPrompt(book, currentInstruction, chapterSettings) {
 
 function continuePrompt(book, currentBody, pendingInstruction, chapterSettings) {
   const parts = [];
-  const format = book.format || 'Auto';
+  const format = primarySelection(book.format, 'Novel');
 
-  const entryLabel =
-    format === 'Short story collection'
-      ? 'short story'
-      : format === 'Episodic'
-        ? 'episode'
-        : 'chapter';
+  const entryLabel = formatEntryLabel(format);
 
   const continuationGoal =
     format === 'Short story collection'
       ? 'Continue the current short story, developing its existing events and characters. Bring this story to a satisfying conclusion when its central conflict is resolved. Do not turn it into a continuation of a previous story.'
-      : format === 'Episodic'
+      : format === 'Episodic series'
         ? 'Continue the current episode, developing its central event and moving toward a satisfying resolution. Preserve continuity with the established cast and world.'
         : format === 'Serialized chapters'
           ? 'Continue this installment naturally, developing its events and moving toward a satisfying installment ending or hook when appropriate.'
@@ -702,6 +757,11 @@ function continuePrompt(book, currentBody, pendingInstruction, chapterSettings) 
   );
 
   parts.push(continuationGoal);
+  const continuationGenres = normalizeSelections(chapterSettings?.genre).filter(item => item !== 'Auto' && item !== 'Custom');
+  if (normalizeSelections(chapterSettings?.genre).includes('Custom') && chapterSettings?.customGenre?.trim()) continuationGenres.push(chapterSettings.customGenre.trim());
+  if (continuationGenres.length) parts.push('Continue using this genre blend: ' + continuationGenres.join(' + ') + '.');
+  const savedDirection = chapterDirectionText(chapterSettings);
+  if (savedDirection) parts.push(savedDirection);
 
   const langNote = languageOverrideNote(book);
   if (langNote) parts.push(langNote);
@@ -839,6 +899,7 @@ export default function useStorybook() {
   const [config, setConfig] = useState(DEFAULT_CONFIG);
   const [characters, setCharacters] = useState([]);
   const [setting, setSetting] = useState('');
+  const [storySettings, setStorySettings] = useState(DEFAULT_STORY_SETTINGS);
   const [chapterSettings, setChapterSettings] = useState(DEFAULT_CHAPTER);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -993,6 +1054,7 @@ export default function useStorybook() {
     setIdea('');
     setCharacters([]);
     setSetting('');
+    setStorySettings(DEFAULT_STORY_SETTINGS);
     setConfig(DEFAULT_CONFIG);
     setChapterSettings(DEFAULT_CHAPTER);
     setError('');
@@ -1008,6 +1070,7 @@ export default function useStorybook() {
     setIdea('');
     setCharacters([]);
     setSetting('');
+    setStorySettings(DEFAULT_STORY_SETTINGS);
     setConfig(DEFAULT_CONFIG);
     setChapterSettings(DEFAULT_CHAPTER);
     setError('');
@@ -1037,11 +1100,12 @@ export default function useStorybook() {
       const base = {
         idea: idea.trim(),
         perspective: config.perspective,
-        audience: config.audience,
-        format: config.format,
+        audience: selectionString(config.audience),
+        format: selectionString(config.format),
         language: config.language,
         characters,
         setting: setting.trim() || 'Auto',
+        storySettings,
         summary: '',
         directions: []
       };
@@ -1077,10 +1141,12 @@ export default function useStorybook() {
         heading: (ch.heading || 'Chapter 1').trim(),
         body,
         mode: 'ai',
-        genre: chapterSettings.genre,
+        genre: selectionString(chapterSettings.genre),
+        customGenre: chapterSettings.customGenre || '',
         lengthMode: chapterSettings.lengthMode,
         wordMin: chapterSettings.wordMin,
         wordMax: chapterSettings.wordMax,
+        creativeSettings: { tone: chapterSettings.tone, pacing: chapterSettings.pacing, ending: chapterSettings.ending, sceneFocus: chapterSettings.sceneFocus, instructions: chapterSettings.instructions },
         wordCount: countWords(body),
         chapter_number: 1,
         saved: false
@@ -1090,7 +1156,8 @@ export default function useStorybook() {
       const created = await createBookApi({
         ...base,
         title,
-        genre: chapterSettings.genre,
+        genre: selectionString(chapterSettings.genre),
+        story_settings: storySettings,
         chapter_count: 0,
         cover_url: null,
         chapters: []
@@ -1100,7 +1167,7 @@ export default function useStorybook() {
         id: created.id,
         title,
         ...base,
-        genre: chapterSettings.genre,
+        genre: selectionString(chapterSettings.genre),
         chapters: [newCh]
       };
 
@@ -1108,6 +1175,7 @@ export default function useStorybook() {
       setIdea('');
       setCharacters([]);
       setSetting('');
+      setStorySettings(DEFAULT_STORY_SETTINGS);
       setConfig(DEFAULT_CONFIG);
       setChapterSettings(DEFAULT_CHAPTER);
 
@@ -1235,10 +1303,12 @@ export default function useStorybook() {
         heading: (ch.heading || `Chapter ${chapterNumber}`).trim(),
         body,
         mode: 'ai',
-        genre: chapterSettings.genre,
+        genre: selectionString(chapterSettings.genre),
+        customGenre: chapterSettings.customGenre || '',
         lengthMode: chapterSettings.lengthMode,
         wordMin: chapterSettings.wordMin,
         wordMax: chapterSettings.wordMax,
+        creativeSettings: { tone: chapterSettings.tone, pacing: chapterSettings.pacing, ending: chapterSettings.ending, sceneFocus: chapterSettings.sceneFocus, instructions: chapterSettings.instructions },
         wordCount: countWords(body),
         chapter_number: chapterNumber,
         saved: false
@@ -1381,19 +1451,19 @@ export default function useStorybook() {
     const chapterNumber =
       Number(oldCh?.chapter_number) || index + 1;
 
-    const format = book.format || 'Auto';
+    const format = primarySelection(book.format, 'Novel');
 
     const entryLabel =
       format === 'Short story collection'
         ? 'short story'
-        : format === 'Episodic'
+        : format === 'Episodic series'
           ? 'episode'
           : 'chapter';
 
     const rewriteInstruction =
       format === 'Short story collection'
         ? `Rewrite ONLY Short Story ${chapterNumber} in the collection "${book.title}". Make this a complete, independent short story with its own central situation, development, and satisfying resolution. It may share characters or a world with other stories, but must have its own plot. Do not rewrite any other entry.`
-        : format === 'Episodic'
+        : format === 'Episodic series'
           ? `Rewrite ONLY Episode ${chapterNumber} of "${book.title}". Give the episode a clear central event and a satisfying resolution while preserving continuity with the recurring cast and world. Do not rewrite any other episode.`
           : format === 'Serialized chapters'
             ? `Rewrite ONLY Chapter ${chapterNumber} of the serialized story "${book.title}". Preserve the ongoing plot and give the installment appropriate forward momentum and, where suitable, a hook for the next installment. Do not rewrite other chapters.`
@@ -1416,7 +1486,7 @@ export default function useStorybook() {
           ? ''
           : `[${format === 'Short story collection'
               ? 'Other short story'
-              : format === 'Episodic'
+              : format === 'Episodic series'
                 ? 'Other episode'
                 : 'Other chapter'} ${Number(c.chapter_number) || i + 1} — ${c.heading}]\n${(
               c.body || ''
@@ -1433,13 +1503,11 @@ export default function useStorybook() {
       );
     }
 
-    if (
-      oldCh?.genre &&
-      oldCh.genre !== 'Auto' &&
-      oldCh.genre !== 'Custom'
-    ) {
-      parts.push(`Preserve the genre for this ${entryLabel}: ${oldCh.genre}.`);
-    }
+    const previousGenres = chapterGenreText(book, index);
+    if (previousGenres) parts.push(`Preserve the genre blend for this ${entryLabel}: ${previousGenres}.`);
+
+    const oldCreativeSettings = chapterDirectionText(oldCh?.creativeSettings || {});
+    if (oldCreativeSettings) parts.push(oldCreativeSettings);
 
     const [min, max] = resolveRange(
       oldCh?.lengthMode,
@@ -1741,13 +1809,14 @@ export default function useStorybook() {
       id: saved.id,
       title: saved.title,
       idea: saved.idea || '',
-      perspective: saved.perspective || 'Auto',
-      audience: saved.audience || 'Auto',
-      format: saved.format || 'Auto',
-      language: saved.language || 'Auto',
+      perspective: normalizePerspective(saved.perspective),
+      audience: normalizeAudience(saved.audience).join(' + '),
+      format: normalizeFormat(saved.format).join(' + '),
+      language: saved.language || 'English',
       genre: saved.genre || 'Auto',
       characters: saved.characters || [],
       setting: saved.setting || 'Auto',
+      storySettings: saved.story_settings || {},
       chapters,
       directions: saved.directions || [],
       summary: saved.summary || '',
@@ -1788,11 +1857,12 @@ export default function useStorybook() {
     setSetting('');
 
     setConfig({
-      perspective: saved.perspective || 'Auto',
-      audience: saved.audience || 'Auto',
-      format: saved.format || 'Auto',
-      language: saved.language || 'Auto'
+      perspective: normalizePerspective(saved.perspective),
+      audience: normalizeAudience(saved.audience),
+      format: normalizeFormat(saved.format),
+      language: saved.language || 'English'
     });
+    setStorySettings({ ...DEFAULT_STORY_SETTINGS, ...(saved.story_settings || {}) });
 
     setChapterSettings(DEFAULT_CHAPTER);
     setSuggestions([]);
@@ -1854,6 +1924,8 @@ export default function useStorybook() {
     setCharacters,
     setting,
     setSetting,
+    storySettings,
+    setStorySettings,
     chapterSettings,
     setChapterSettings,
     status,

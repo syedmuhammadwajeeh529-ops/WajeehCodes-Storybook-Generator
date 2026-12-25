@@ -10,6 +10,7 @@ const BOOK_COLUMNS = [
   "language",
   "genre",
   "characters",
+  "story_settings",
   "setting",
   "chapters",
   "summary",
@@ -19,7 +20,7 @@ const BOOK_COLUMNS = [
   "chapter_count"
 ];
 
-const JSON_COLUMNS = new Set(["characters", "chapters", "directions"]);
+const JSON_COLUMNS = new Set(["characters", "story_settings", "chapters", "directions"]);
 
 let schemaReady;
 
@@ -38,8 +39,18 @@ async function ensureBookSchema() {
         );
       }
 
+      // Multi-select story formats, audiences and genres need room for
+      // several joined labels in databases created by older app versions.
+      for (const column of ["format", "audience", "genre"]) {
+        const existingColumn = rows.find((row) => row.Field === column);
+        if (existingColumn && !String(existingColumn.Type).toLowerCase().includes("500")) {
+          await db.query(`ALTER TABLE books MODIFY COLUMN \`${column}\` VARCHAR(500)`);
+        }
+      }
+
       const missingColumns = {
         characters: "LONGTEXT",
+        story_settings: "LONGTEXT",
         setting: "TEXT",
         chapters: "LONGTEXT",
         directions: "LONGTEXT"
@@ -86,6 +97,7 @@ function toBook(row) {
   return {
     ...row,
     characters: parseJson(row.characters),
+    story_settings: parseJson(row.story_settings),
     chapters: parseJson(row.chapters),
     directions: parseJson(row.directions),
     created_date: row.created_at,
