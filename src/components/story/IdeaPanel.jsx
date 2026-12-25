@@ -91,7 +91,7 @@ export default function IdeaPanel({
           <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-[#746e62] mb-1">Chapter settings</p>
           <p className="text-[11px] text-[#a7a094]">These settings apply to the next generated chapter or entry.</p>
         </div>
-        <GenrePicker value={chapterSettings.genre} onChange={v => setChapterSettings({ ...chapterSettings, genre: v })} />
+        <GenrePicker value={chapterSettings.genre} onChange={v => setChapterSettings({ ...chapterSettings, genre: v })} customGenre={chapterSettings.customGenre} onCustomGenreChange={v => setChapterSettings({ ...chapterSettings, customGenre: v })} />
         <ChapterLengthPicker
           mode={chapterSettings.lengthMode}
           onModeChange={v => setChapterSettings({ ...chapterSettings, lengthMode: v })}
