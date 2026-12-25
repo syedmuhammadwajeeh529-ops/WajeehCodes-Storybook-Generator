@@ -247,6 +247,7 @@ const DEFAULT_STORY_SETTINGS = {
 
 const DEFAULT_CHAPTER = {
   genre: ['Auto'],
+  customGenre: '',
   lengthMode: 'Short',
   wordMin: '',
   wordMax: '',
@@ -666,6 +667,7 @@ function genPrompt(book, currentInstruction, chapterSettings) {
 
   const selectedGenres = normalizeSelections(chapterSettings?.genre);
   const genreNames = selectedGenres.filter(item => item !== 'Auto' && item !== 'Custom');
+  if (selectedGenres.includes('Custom') && chapterSettings?.customGenre?.trim()) genreNames.push(chapterSettings.customGenre.trim());
   const genre = genreNames.length
     ? 'Genre blend for this ' + entryLabel + ': primary genre ' + genreNames[0] + '; supporting genres ' + (genreNames.slice(1).join(', ') || 'none') + '. Blend them naturally without letting secondary genres overpower the primary genre.'
     : 'Genre for this ' + entryLabel + ': choose one that fits the story idea and the direction of the narrative.';
@@ -1139,6 +1141,7 @@ export default function useStorybook() {
         body,
         mode: 'ai',
         genre: selectionString(chapterSettings.genre),
+        customGenre: chapterSettings.customGenre || '',
         lengthMode: chapterSettings.lengthMode,
         wordMin: chapterSettings.wordMin,
         wordMax: chapterSettings.wordMax,
@@ -1300,6 +1303,7 @@ export default function useStorybook() {
         body,
         mode: 'ai',
         genre: selectionString(chapterSettings.genre),
+        customGenre: chapterSettings.customGenre || '',
         lengthMode: chapterSettings.lengthMode,
         wordMin: chapterSettings.wordMin,
         wordMax: chapterSettings.wordMax,
