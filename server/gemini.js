@@ -6,6 +6,19 @@ import {
 } from "./openrouter.js";
 
 const GEMINI_MODEL = "gemini-3.8-flash";
+const GEMINI_TIMEOUT_MS = 25_000;
+
+function withTimeout(promise, timeoutMs, provider) {
+  let timeoutId;
+  const timeout = new Promise((_, reject) => {
+    timeoutId = setTimeout(
+      () => reject(new Error(`${provider} request timed out after ${Math.round(timeoutMs / 1000)} seconds.`)),
+      timeoutMs
+    );
+  });
+
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timeoutId));
+}
 
 function getGeminiClient() {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -59,10 +72,14 @@ export async function generateStory(prompt) {
   try {
     const ai = getGeminiClient();
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-    });
+    const response = await withTimeout(
+      ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+      }),
+      GEMINI_TIMEOUT_MS,
+      "Gemini"
+    );
 
     return extractResponseText(response);
   } catch (geminiError) {
@@ -87,14 +104,18 @@ export async function generateStructured(prompt, schema) {
   try {
     const ai = getGeminiClient();
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseJsonSchema: schema,
-      },
-    });
+    const response = await withTimeout(
+      ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+        },
+      }),
+      GEMINI_TIMEOUT_MS,
+      "Gemini structured generation"
+    );
 
     const text = extractResponseText(response);
     return parseJson(text, "Gemini");
