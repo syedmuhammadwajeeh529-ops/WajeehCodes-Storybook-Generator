@@ -185,6 +185,10 @@ export function StoryWorldSettings({ value = {}, onChange }) {
     <TextAreaInput label="World consistency rules" value={value.worldRules} onChange={v => update('worldRules', v)} placeholder="Rules that must never be broken: social rules, physics, magic limits, daily routines, geography, technology..." />
     <TextAreaInput label="Worldbuilding details" value={value.worldDetails} onChange={v => update('worldDetails', v)} placeholder="Culture, history, communities, laws, technology, transportation, economy, customs, and everyday life..." />
     <div className="grid sm:grid-cols-2 gap-3">
+      <Pick label="Narrative tense" value={value.narrativeTense || 'Auto'} options={['Auto', 'Past tense', 'Present tense']} onChange={v => update('narrativeTense', v)} />
+      <Pick label="Plot structure" value={value.plotStructure || 'Auto'} options={['Auto', 'Three-act structure', "Hero's Journey", 'Mystery / reveal structure', 'Non-linear timeline', 'Circular structure', 'Multiple timelines', 'Episodic structure']} onChange={v => update('plotStructure', v)} />
+    </div>
+    <div className="grid sm:grid-cols-2 gap-3">
       <TextAreaInput label="Themes and motifs" value={value.themes} onChange={v => update('themes', v)} placeholder="Family, freedom, trust, identity, loss, belonging..." rows={2} />
       <TextAreaInput label="Overall tone and mood" value={value.tone} onChange={v => update('tone', v)} placeholder="Hopeful, tense, humorous, melancholic, eerie..." rows={2} />
       <TextAreaInput label="Narrative / prose style" value={value.proseStyle} onChange={v => update('proseStyle', v)} placeholder="Lyrical, cinematic, minimal, descriptive, conversational..." rows={2} />
