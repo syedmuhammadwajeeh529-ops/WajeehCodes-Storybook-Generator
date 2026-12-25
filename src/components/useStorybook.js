@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { CHAPTER_RANGES, FORMAT_DESCRIPTIONS } from './story/storyOptions';
+import { CHAPTER_RANGES, FORMAT_DESCRIPTIONS, PERSPECTIVES, AUDIENCES, FORMATS, LANGUAGES, GENRES, LENGTH_OPTIONS } from './story/storyOptions';
 import { generateInitialCover, maybeRefreshCover } from './story/coverGenerator';
 import { apiUrl } from '../lib/api';
 
@@ -328,6 +328,7 @@ const suggestionChoiceSchema = {
 
 const storyIdeasSchema = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     ideas: {
       type: 'array',
@@ -335,6 +336,7 @@ const storyIdeasSchema = {
       maxItems: 3,
       items: {
         type: 'object',
+        additionalProperties: false,
         properties: {
           title: { type: 'string' },
           premise: { type: 'string' },
@@ -349,13 +351,14 @@ const storyIdeasSchema = {
 
 const storyConfigurationSchema = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     storyIdea: { type: 'string' },
-    perspective: { type: 'string' },
-    audience: { type: 'array', items: { type: 'string' } },
-    format: { type: 'array', items: { type: 'string' } },
-    language: { type: 'string' },
-    genre: { type: 'array', items: { type: 'string' } },
+    perspective: { type: 'string', enum: PERSPECTIVES },
+    audience: { type: 'array', items: { type: 'string', enum: AUDIENCES } },
+    format: { type: 'array', items: { type: 'string', enum: FORMATS } },
+    language: { type: 'string', enum: LANGUAGES },
+    genre: { type: 'array', items: { type: 'string', enum: GENRES } },
     customGenre: { type: 'string' },
     setting: { type: 'string' },
     characters: {
@@ -376,10 +379,11 @@ const storyConfigurationSchema = {
     },
     storySettings: {
       type: 'object',
+      additionalProperties: false,
       properties: {
         timeAtmosphere: { type: 'string' },
-        narrativeTense: { type: 'string' },
-        plotStructure: { type: 'string' },
+        narrativeTense: { type: 'string', enum: ['Auto', 'Past tense', 'Present tense'] },
+        plotStructure: { type: 'string', enum: ['Auto', 'Three-act structure', "Hero's Journey", 'Mystery / reveal structure', 'Non-linear timeline', 'Circular structure', 'Multiple timelines', 'Episodic structure'] },
         worldRules: { type: 'string' },
         worldDetails: { type: 'string' },
         themes: { type: 'string' },
@@ -393,10 +397,11 @@ const storyConfigurationSchema = {
     },
     chapterSettings: {
       type: 'object',
+      additionalProperties: false,
       properties: {
-        genre: { type: 'array', items: { type: 'string' } },
+        genre: { type: 'array', items: { type: 'string', enum: GENRES } },
         customGenre: { type: 'string' },
-        lengthMode: { type: 'string' },
+        lengthMode: { type: 'string', enum: LENGTH_OPTIONS },
         wordMin: { type: 'string' },
         wordMax: { type: 'string' },
         tone: { type: 'string' },
@@ -1181,11 +1186,14 @@ export default function useStorybook() {
       if (!expandedIdea) throw new Error('The story idea could not be expanded. Please try again.');
 
       setIdea(expandedIdea);
+      const validAudience = normalizeSelections(result.audience).filter((item) => AUDIENCES.includes(item));
+      const validFormat = normalizeSelections(result.format).filter((item) => FORMATS.includes(item));
+      const validGenre = normalizeSelections(result.chapterSettings?.genre || result.genre).filter((item) => GENRES.includes(item));
       setConfig({
-        perspective: result.perspective || DEFAULT_CONFIG.perspective,
-        audience: normalizeSelections(result.audience),
-        format: normalizeSelections(result.format),
-        language: result.language || DEFAULT_CONFIG.language
+        perspective: PERSPECTIVES.includes(result.perspective) ? result.perspective : DEFAULT_CONFIG.perspective,
+        audience: validAudience.length ? validAudience : DEFAULT_CONFIG.audience,
+        format: validFormat.length ? validFormat : DEFAULT_CONFIG.format,
+        language: LANGUAGES.includes(result.language) ? result.language : DEFAULT_CONFIG.language
       });
       setSetting(result.setting || '');
       setCharacters(Array.isArray(result.characters) ? result.characters : []);
@@ -1193,7 +1201,10 @@ export default function useStorybook() {
       setChapterSettings({
         ...DEFAULT_CHAPTER,
         ...(result.chapterSettings || {}),
-        genre: normalizeSelections(result.chapterSettings?.genre || result.genre)
+        lengthMode: LENGTH_OPTIONS.includes(result.chapterSettings?.lengthMode) ? result.chapterSettings.lengthMode : DEFAULT_CHAPTER.lengthMode,
+        genre: validGenre.length ? validGenre : DEFAULT_CHAPTER.genre,
+        wordMin: String(result.chapterSettings?.wordMin || ''),
+        wordMax: String(result.chapterSettings?.wordMax || '')
       });
     } catch (err) {
       setError(err?.message || 'The selected idea could not be expanded into a story configuration.');

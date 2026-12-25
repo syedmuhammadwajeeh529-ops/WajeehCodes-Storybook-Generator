@@ -34,15 +34,17 @@ function ChapterEditor({ chapter, onSave, onCancel }) {
 
   return (
     <div className="space-y-3">
-      <input
+      <VoiceInput
         value={heading}
-        onChange={(e) => setHeading(e.target.value)}
+        onChange={setHeading}
+        multiline={false}
         className="w-full rounded-lg border border-[#d7d0c3] bg-white px-3 py-2 font-serif text-2xl text-[#293329] focus:outline-none focus:ring-1 focus:ring-[#57654b]/40"
       />
 
-      <textarea
+      <VoiceInput
         value={body}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={setBody}
+        rows={12}
         className="w-full min-h-[280px] resize-y rounded-lg border border-[#d7d0c3] bg-white px-3 py-2 font-serif text-[17px] leading-[1.85] text-[#333930] focus:outline-none focus:ring-1 focus:ring-[#57654b]/40"
       />
 
@@ -601,9 +603,10 @@ export default function StoryReader({
 
           {editingTitle ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <input
+              <VoiceInput
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={setTitle}
+                multiline={false}
                 className="w-full max-w-md rounded-lg border border-[#d7d0c3] bg-white px-3 py-2 font-serif text-3xl text-[#273228] focus:outline-none focus:ring-1 focus:ring-[#57654b]/40"
               />
 
