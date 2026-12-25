@@ -1,9 +1,21 @@
 import { useState, useCallback, useRef } from 'react';
-import { CHAPTER_RANGES } from './story/storyOptions';
+import { CHAPTER_RANGES, FORMAT_DESCRIPTIONS } from './story/storyOptions';
 import { generateInitialCover, maybeRefreshCover } from './story/coverGenerator';
 import { apiUrl } from '../lib/api';
 
 // Word-count helpers -----------------------------------------------------------
+
+const normalizeSelections = (value, fallback = ['Auto']) => {
+  const values = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(/\s+\+\s+/).map(item => item.trim()).filter(Boolean)
+      : [];
+  return values.length ? values : fallback;
+};
+
+const selectionString = (value, fallback = ['Auto']) => normalizeSelections(value, fallback).join(' + ');
+const primarySelection = (value, fallback = 'Auto') => normalizeSelections(value, [fallback]).find(item => item !== 'Auto') || fallback;
 
 const countWords = (text) =>
   (text || '').trim()
@@ -206,17 +218,34 @@ function getNextChapterNumber(chapters = []) {
 // Prompt schemas ---------------------------------------------------------------
 
 const DEFAULT_CONFIG = {
-  perspective: 'Auto',
-  audience: 'Auto',
-  format: 'Auto',
-  language: 'Auto'
+  perspective: 'Third person',
+  audience: ['Auto'],
+  format: ['Novel'],
+  language: 'English'
+};
+
+const DEFAULT_STORY_SETTINGS = {
+  timeAtmosphere: '',
+  worldRules: '',
+  worldDetails: '',
+  themes: '',
+  tone: '',
+  proseStyle: '',
+  pacing: '',
+  contentBoundaries: '',
+  customInstructions: ''
 };
 
 const DEFAULT_CHAPTER = {
-  genre: 'Auto',
+  genre: ['Auto'],
   lengthMode: 'Short',
   wordMin: '',
-  wordMax: ''
+  wordMax: '',
+  tone: '',
+  pacing: '',
+  ending: '',
+  sceneFocus: '',
+  instructions: ''
 };
 
 const mapLegacyLength = (s) => {
@@ -839,6 +868,7 @@ export default function useStorybook() {
   const [config, setConfig] = useState(DEFAULT_CONFIG);
   const [characters, setCharacters] = useState([]);
   const [setting, setSetting] = useState('');
+  const [storySettings, setStorySettings] = useState(DEFAULT_STORY_SETTINGS);
   const [chapterSettings, setChapterSettings] = useState(DEFAULT_CHAPTER);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -993,6 +1023,7 @@ export default function useStorybook() {
     setIdea('');
     setCharacters([]);
     setSetting('');
+    setStorySettings(DEFAULT_STORY_SETTINGS);
     setConfig(DEFAULT_CONFIG);
     setChapterSettings(DEFAULT_CHAPTER);
     setError('');
@@ -1037,11 +1068,12 @@ export default function useStorybook() {
       const base = {
         idea: idea.trim(),
         perspective: config.perspective,
-        audience: config.audience,
-        format: config.format,
+        audience: selectionString(config.audience),
+        format: selectionString(config.format),
         language: config.language,
         characters,
         setting: setting.trim() || 'Auto',
+        storySettings,
         summary: '',
         directions: []
       };
@@ -1077,10 +1109,11 @@ export default function useStorybook() {
         heading: (ch.heading || 'Chapter 1').trim(),
         body,
         mode: 'ai',
-        genre: chapterSettings.genre,
+        genre: selectionString(chapterSettings.genre),
         lengthMode: chapterSettings.lengthMode,
         wordMin: chapterSettings.wordMin,
         wordMax: chapterSettings.wordMax,
+        creativeSettings: { tone: chapterSettings.tone, pacing: chapterSettings.pacing, ending: chapterSettings.ending, sceneFocus: chapterSettings.sceneFocus, instructions: chapterSettings.instructions },
         wordCount: countWords(body),
         chapter_number: 1,
         saved: false
@@ -1090,7 +1123,8 @@ export default function useStorybook() {
       const created = await createBookApi({
         ...base,
         title,
-        genre: chapterSettings.genre,
+        genre: selectionString(chapterSettings.genre),
+        story_settings: storySettings,
         chapter_count: 0,
         cover_url: null,
         chapters: []
@@ -1108,6 +1142,7 @@ export default function useStorybook() {
       setIdea('');
       setCharacters([]);
       setSetting('');
+      setStorySettings(DEFAULT_STORY_SETTINGS);
       setConfig(DEFAULT_CONFIG);
       setChapterSettings(DEFAULT_CHAPTER);
 
@@ -1748,6 +1783,7 @@ export default function useStorybook() {
       genre: saved.genre || 'Auto',
       characters: saved.characters || [],
       setting: saved.setting || 'Auto',
+      storySettings: saved.story_settings || {},
       chapters,
       directions: saved.directions || [],
       summary: saved.summary || '',
@@ -1788,11 +1824,12 @@ export default function useStorybook() {
     setSetting('');
 
     setConfig({
-      perspective: saved.perspective || 'Auto',
-      audience: saved.audience || 'Auto',
-      format: saved.format || 'Auto',
-      language: saved.language || 'Auto'
+      perspective: saved.perspective || 'Third person',
+      audience: normalizeSelections(saved.audience),
+      format: normalizeSelections(saved.format, ['Novel']),
+      language: saved.language || 'English'
     });
+    setStorySettings({ ...DEFAULT_STORY_SETTINGS, ...(saved.story_settings || {}) });
 
     setChapterSettings(DEFAULT_CHAPTER);
     setSuggestions([]);
@@ -1854,6 +1891,8 @@ export default function useStorybook() {
     setCharacters,
     setting,
     setSetting,
+    storySettings,
+    setStorySettings,
     chapterSettings,
     setChapterSettings,
     status,
