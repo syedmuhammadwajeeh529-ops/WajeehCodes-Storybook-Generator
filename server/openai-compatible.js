@@ -33,7 +33,7 @@ function formatProviderError(providerName, response, data) {
   return new Error(`${providerName} request failed with HTTP ${response.status}${suffix}: ${String(detail).slice(0, 500)}`);
 }
 
-function parseJsonContent(content, providerName) {
+export function parseJsonContent(content, providerName) {
   if (!content) {
     throw new Error(`${providerName} returned an empty structured response.`);
   }
@@ -59,7 +59,7 @@ function parseJsonContent(content, providerName) {
   }
 }
 
-function validateSchema(value, schema, path = "$") {
+export function validateSchema(value, schema, path = "$") {
   if (!schema || typeof schema !== "object") return;
 
   const fail = (reason) => {
