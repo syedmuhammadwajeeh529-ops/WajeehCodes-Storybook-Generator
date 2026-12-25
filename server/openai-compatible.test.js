@@ -1,24 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateSchemaForTest, parseJsonContentForTest } from "./openai-compatible.js";
+import { validateSchema, parseJsonContent } from "./openai-compatible.js";
 
 test("parses JSON wrapped in a Markdown fence", () => {
   assert.deepEqual(
-    parseJsonContentForTest('```json\n{"ideas":[]}\n```', "Test provider"),
+    parseJsonContent('```json\n{"ideas":[]}\n```', "Test provider"),
     { ideas: [] }
   );
 });
 
 test("extracts a JSON object surrounded by explanatory text", () => {
   assert.deepEqual(
-    parseJsonContentForTest('Here is the result:\n{"ok":true}\nDone.', "Test provider"),
+    parseJsonContent('Here is the result:\n{"ok":true}\nDone.', "Test provider"),
     { ok: true }
   );
 });
 
 test("rejects incomplete JSON", () => {
   assert.throws(
-    () => parseJsonContentForTest('{"ideas":[', "Test provider"),
+    () => parseJsonContent('{"ideas":[', "Test provider"),
     /invalid or incomplete JSON/
   );
 });
@@ -43,12 +43,12 @@ test("validates required nested fields and enum values", () => {
     }
   };
 
-  assert.doesNotThrow(() => validateSchemaForTest(
+  assert.doesNotThrow(() => validateSchema(
     { ideas: [{ title: "A story", genre: "Fantasy" }] },
     schema
   ));
-  assert.throws(() => validateSchemaForTest({ ideas: [] }, schema), /at least 1 items/);
-  assert.throws(() => validateSchemaForTest(
+  assert.throws(() => validateSchema({ ideas: [] }, schema), /at least 1 items/);
+  assert.throws(() => validateSchema(
     { ideas: [{ title: "A story", genre: "Romance" }] },
     schema
   ), /allowed options/);
