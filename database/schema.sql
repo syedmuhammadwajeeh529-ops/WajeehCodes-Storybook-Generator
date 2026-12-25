@@ -12,6 +12,7 @@ CREATE TABLE books (
     language VARCHAR(100),
     genre VARCHAR(100),
     characters LONGTEXT,
+    story_settings LONGTEXT,
     setting TEXT,
     chapters LONGTEXT,
     summary TEXT,
