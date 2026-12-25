@@ -42,25 +42,40 @@ function resolveRange(mode, wordMin, wordMax) {
 
 // API helpers -----------------------------------------------------------------
 
+const AI_REQUEST_TIMEOUT_MS = 65_000;
+
 async function callGemini(prompt, schema) {
-  const response = await fetch(apiUrl('/api/gemini'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, schema })
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), AI_REQUEST_TIMEOUT_MS);
 
-  if (!response.ok) {
-    let message = `AI backend request failed with status ${response.status}`;
+  try {
+    const response = await fetch(apiUrl('/api/gemini'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, schema }),
+      signal: controller.signal
+    });
 
-    try {
-      const errorBody = await response.json();
-      if (errorBody?.error) message = errorBody.error;
-    } catch {}
+    if (!response.ok) {
+      let message = `AI backend request failed with status ${response.status}`;
 
-    throw new Error(message);
+      try {
+        const errorBody = await response.json();
+        if (errorBody?.error) message = errorBody.error;
+      } catch {}
+
+      throw new Error(message);
+    }
+
+    return await response.json();
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new Error('The AI request took too long. Please try again. If this keeps happening, check that the backend and AI provider are available.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return response.json();
 }
 
 async function createBookApi(book) {
