@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { parseJsonContent, validateSchema } from "./openai-compatible.js";
 import {
   generateStory as openRouterGenerateStory,
   generateStructured as openRouterGenerateStructured,
@@ -103,7 +104,13 @@ async function generateWithGemini(prompt, schema) {
       GEMINI_TIMEOUT_MS,
       schema ? "Gemini structured generation" : "Gemini text generation"
     );
-    return extractResponseText(response);
+    const text = extractResponseText(response);
+    if (schema) {
+      const parsed = parseJsonContent(text, "Gemini");
+      validateSchema(parsed, schema);
+      return parsed;
+    }
+    return text;
   } catch (error) {
     const cooldownMs = getGeminiQuotaRetryMs(error);
     if (cooldownMs) {
