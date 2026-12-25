@@ -701,7 +701,7 @@ function genPrompt(book, currentInstruction, chapterSettings) {
 
   parts.push(continuationInstruction);
   const selectedFormats = normalizeSelections(book.format);
-  if (selectedFormats.includes('Serialized chapters') && format !== 'Serialized chapters') {
+  if (selectedFormats.includes('Serialized chapters') && ['Novel', 'Novella', 'Episodic series'].includes(format) && format !== 'Serialized chapters') {
     parts.push('Serialized-chapter modifier: shape each installment with meaningful development and a compelling forward-looking hook, while preserving the primary format.');
   }
   if (format === 'Novella') parts.push('Keep the narrative focused and compact, with a smaller cast, limited subplots, and a clear central conflict.');
