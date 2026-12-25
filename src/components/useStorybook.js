@@ -17,6 +17,10 @@ const normalizeSelections = (value, fallback = ['Auto']) => {
 const selectionString = (value, fallback = ['Auto']) => normalizeSelections(value, fallback).join(' + ');
 const primarySelection = (value, fallback = 'Auto') => normalizeSelections(value, [fallback]).find(item => item !== 'Auto') || fallback;
 
+const normalizePerspective = value => ['First person', 'Second person', 'Third person'].includes(value) ? value : 'Third person';
+const normalizeAudience = value => normalizeSelections(value).map(item => ({ 'Young adult': 'Young adults', Adult: 'Adults' }[item] || item));
+const normalizeFormat = value => normalizeSelections(value, ['Novel']).map(item => item === 'Episodic' ? 'Episodic series' : item);
+
 const countWords = (text) =>
   (text || '').trim()
     ? (text.trim().match(/\S+/g) || []).length
@@ -586,6 +590,17 @@ function sharedContext(book) {
   return parts.join('\n\n');
 }
 
+function formatEntryLabel(format) {
+  const labels = {
+    'Short story collection': 'short story', 'Episodic series': 'episode',
+    'Screenplay': 'screenplay sequence', 'Stage play': 'play scene',
+    'Graphic novel / comic script': 'comic-script entry', 'Interactive fiction': 'interactive-fiction scene',
+    'Poetry collection': 'poem', 'Flash fiction collection': 'flash-fiction piece',
+    'Audio drama': 'audio-drama episode'
+  };
+  return labels[format] || 'chapter';
+}
+
 function genPrompt(book, currentInstruction, chapterSettings) {
   const parts = [];
   const nextNumber = getNextChapterNumber(book.chapters || []);
@@ -602,19 +617,9 @@ function genPrompt(book, currentInstruction, chapterSettings) {
             ? 'Continue the ongoing serialized narrative. Make meaningful progress in this installment and end with an appropriate hook or unresolved question that encourages the next installment.'
             : 'Choose the narrative structure best suited to the story idea and keep it consistent. Maintain continuity where appropriate and give each entry an ending that suits the chosen structure.';
 
-  const entryLabel =
-    format === 'Short story collection'
-      ? 'short story'
-      : format === 'Episodic series'
-        ? 'episode'
-        : 'chapter';
+  const entryLabel = formatEntryLabel(format);
 
-  const lengthLabel =
-    format === 'Short story collection'
-      ? 'this short story ONLY'
-      : format === 'Episodic series'
-        ? 'this episode ONLY'
-        : 'this chapter ONLY';
+  const lengthLabel = 'this ' + entryLabel + ' ONLY';
 
   parts.push(
     format === 'Short story collection'
@@ -688,6 +693,12 @@ function genPrompt(book, currentInstruction, chapterSettings) {
   }
 
   parts.push(continuationInstruction);
+  const selectedFormats = normalizeSelections(book.format);
+  if (selectedFormats.includes('Serialized chapters') && format !== 'Serialized chapters') {
+    parts.push('Serialized-chapter modifier: shape each installment with meaningful development and a compelling forward-looking hook, while preserving the primary format.');
+  }
+  if (format === 'Novella') parts.push('Keep the narrative focused and compact, with a smaller cast, limited subplots, and a clear central conflict.');
+  if (format === 'Flash fiction collection') parts.push('Make this entry a distinct, very short, complete piece with a clear narrative or emotional turn.');
   if (format === 'Screenplay') parts.push('Use screenplay formatting: INT./EXT. scene headings, visual action, character cues and dialogue blocks. Avoid novel-style interior narration.');
   if (format === 'Stage play') parts.push('Use stage-play formatting: ACT and SCENE headings, concise stage directions, character names and performable dialogue.');
   if (format === 'Graphic novel / comic script') parts.push('Use PAGE and PANEL units, visual descriptions, captions, dialogue and sound effects.');
@@ -709,12 +720,7 @@ function continuePrompt(book, currentBody, pendingInstruction, chapterSettings) 
   const parts = [];
   const format = primarySelection(book.format, 'Novel');
 
-  const entryLabel =
-    format === 'Short story collection'
-      ? 'short story'
-      : format === 'Episodic series'
-        ? 'episode'
-        : 'chapter';
+  const entryLabel = formatEntryLabel(format);
 
   const continuationGoal =
     format === 'Short story collection'
@@ -1844,9 +1850,9 @@ export default function useStorybook() {
     setSetting('');
 
     setConfig({
-      perspective: saved.perspective || 'Third person',
-      audience: normalizeSelections(saved.audience),
-      format: normalizeSelections(saved.format, ['Novel']),
+      perspective: normalizePerspective(saved.perspective),
+      audience: normalizeAudience(saved.audience),
+      format: normalizeFormat(saved.format),
       language: saved.language || 'English'
     });
     setStorySettings({ ...DEFAULT_STORY_SETTINGS, ...(saved.story_settings || {}) });
