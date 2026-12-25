@@ -97,6 +97,7 @@ function toBook(row) {
   return {
     ...row,
     characters: parseJson(row.characters),
+    story_settings: parseJson(row.story_settings),
     chapters: parseJson(row.chapters),
     directions: parseJson(row.directions),
     created_date: row.created_at,
