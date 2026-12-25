@@ -233,6 +233,8 @@ const DEFAULT_CONFIG = {
 
 const DEFAULT_STORY_SETTINGS = {
   timeAtmosphere: '',
+  narrativeTense: 'Auto',
+  plotStructure: 'Auto',
   worldRules: '',
   worldDetails: '',
   themes: '',
@@ -442,6 +444,8 @@ function storyLevelText(book) {
 function storySettingsText(settings = {}) {
   const labels = [
     ['timeAtmosphere', 'Time and atmosphere'],
+    ['narrativeTense', 'Narrative tense'],
+    ['plotStructure', 'Plot structure'],
     ['worldRules', 'World consistency rules'],
     ['worldDetails', 'Worldbuilding details'],
     ['themes', 'Themes and motifs'],
