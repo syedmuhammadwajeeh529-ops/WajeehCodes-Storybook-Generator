@@ -15,11 +15,14 @@ const normalizeSelections = (value, fallback = ['Auto']) => {
 };
 
 const selectionString = (value, fallback = ['Auto']) => normalizeSelections(value, fallback).join(' + ');
-const primarySelection = (value, fallback = 'Auto') => normalizeSelections(value, [fallback]).find(item => item !== 'Auto') || fallback;
+const primarySelection = (value, fallback = 'Auto') => {
+  const selected = normalizeSelections(value, [fallback]);
+  return selected.includes('Auto') ? 'Auto' : (selected[0] || fallback);
+};
 
 const normalizePerspective = value => ['First person', 'Second person', 'Third person'].includes(value) ? value : 'Third person';
 const normalizeAudience = value => normalizeSelections(value).map(item => ({ 'Young adult': 'Young adults', Adult: 'Adults' }[item] || item));
-const normalizeFormat = value => normalizeSelections(value, ['Novel']).map(item => item === 'Episodic' ? 'Episodic series' : item);
+const normalizeFormat = value => normalizeSelections(value, ['Auto']).map(item => item === 'Episodic' ? 'Episodic series' : item);
 
 const countWords = (text) =>
   (text || '').trim()
@@ -224,8 +227,8 @@ function getNextChapterNumber(chapters = []) {
 const DEFAULT_CONFIG = {
   perspective: 'Third person',
   audience: ['Auto'],
-  format: ['Novel'],
-  language: 'English'
+  format: ['Auto'],
+  language: 'Auto'
 };
 
 const DEFAULT_STORY_SETTINGS = {
