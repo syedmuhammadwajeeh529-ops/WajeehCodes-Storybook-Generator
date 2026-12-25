@@ -133,7 +133,7 @@ export function GenrePicker({ value, onChange }) {
 export function ChapterLengthPicker({ mode, onModeChange, wordMin, wordMax, onRangeChange }) {
   const min = Number(wordMin) || 0;
   const max = Number(wordMax) || 0;
-  const invalid = mode === 'Custom' && ((min > 0 && max > 0 && max <= min) || min > 10000 || max > 10000);
+  const invalid = mode === 'Custom' && (!min || !max || max <= min || min > 10000 || max > 10000);
 
   return <div className="rounded-xl border border-[#ddd8cb] bg-[#faf8f2] px-3.5 py-2.5 space-y-2.5">
     <label className="block">
