@@ -379,16 +379,16 @@ function audienceDirective(option) {
   const selected = normalizeSelections(option);
   if (selected.includes('Auto')) return '';
   const guidance = {
-    'Children': 'children: clear vocabulary, concrete imagery, age-appropriate complexity and emotional safety',
+    'Children': 'children (roughly ages 6–12): clear vocabulary, concrete imagery, age-appropriate complexity and emotional safety',
     'Children: boys': 'boys in the children’s age range, without relying on gender stereotypes',
     'Children: girls': 'girls in the children’s age range, without relying on gender stereotypes',
-    'Teenagers': 'teenagers: relatable language, meaningful agency, identity and growing independence',
+    'Teenagers': 'teenagers (roughly ages 13–17): relatable language, meaningful agency, identity and growing independence',
     'Teenage boys': 'teenage boys, without relying on gender stereotypes or assuming every reader has the same interests',
     'Teenage girls': 'teenage girls, without relying on gender stereotypes or assuming every reader has the same interests',
-    'Young adults': 'young adults: nuanced themes, layered relationships and accessible sophisticated prose',
+    'Young adults': 'young adults (roughly ages 18–25): nuanced themes, layered relationships and accessible sophisticated prose',
     'Young adult men': 'young adult men, without relying on gender stereotypes',
     'Young adult women': 'young adult women, without relying on gender stereotypes',
-    'Adults': 'adult readers: nuanced themes, complex motivations and mature literary treatment',
+    'Adults': 'adult readers (18+): nuanced themes, complex motivations and mature literary treatment',
     'Adult men': 'adult men, without relying on gender stereotypes',
     'Adult women': 'adult women, without relying on gender stereotypes',
     'All ages': 'readers across age groups: accessible but vivid prose and broadly understandable themes'
@@ -399,7 +399,7 @@ function audienceDirective(option) {
 function formatDirective(option) {
   const selected = normalizeSelections(option);
   if (selected.includes('Auto')) {
-    return 'Story format: choose the most suitable structure for the idea and keep it consistent throughout the work.';
+    return 'Story format: choose the most suitable supported structure for the idea and keep it consistent throughout the work. Default to a continuous novel-style narrative unless the idea clearly calls for a screenplay, stage play, comic script, interactive story, poetry, audio drama, collection, or episodic structure. When choosing a non-prose format, use that format’s actual layout rather than ordinary novel paragraphs.';
   }
   const descriptions = selected.map(item => FORMAT_DESCRIPTIONS[item] || item);
   return 'Story format selection (in priority order): ' + selected.join(' + ') +
@@ -456,7 +456,7 @@ function storySettingsText(settings = {}) {
     ['contentBoundaries', 'Content boundaries and preferences'],
     ['customInstructions', 'Custom story instructions']
   ];
-  return labels.filter(([key]) => settings[key]?.trim())
+  return labels.filter(([key]) => typeof settings[key] === 'string' && settings[key].trim() && settings[key] !== 'Auto')
     .map(([key, label]) => label + ': ' + settings[key].trim()).join('\n');
 }
 
