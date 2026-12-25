@@ -231,3 +231,21 @@ export function CharacterSection({ characters, onChange }) {
     )}
   </div>;
 }
+
+
+export function ChapterDirectionSettings({ value = {}, onChange }) {
+  const update = (key, next) => onChange({ ...value, [key]: next });
+  return <section className="space-y-3 rounded-2xl border border-[#ddd8cb] bg-[#f7f5ee] p-4">
+    <div>
+      <h3 className="text-sm font-bold text-[#3c4436]">Chapter-specific direction</h3>
+      <p className="mt-1 text-[11px] text-[#8b887c]">These controls apply to the chapter being generated, not every chapter in the story.</p>
+    </div>
+    <div className="grid sm:grid-cols-2 gap-3">
+      <TextAreaInput label="Chapter tone" value={value.tone} onChange={v => update('tone', v)} placeholder="Tense, hopeful, funny, unsettling..." rows={2} />
+      <TextAreaInput label="Chapter pacing" value={value.pacing} onChange={v => update('pacing', v)} placeholder="Slow build, fast action, alternating..." rows={2} />
+      <TextAreaInput label="Ending preference" value={value.ending} onChange={v => update('ending', v)} placeholder="Cliffhanger, reveal, emotional resolution, quiet transition..." rows={2} />
+      <TextAreaInput label="Scene focus" value={value.sceneFocus} onChange={v => update('sceneFocus', v)} placeholder="Which character, conflict, location, or event should receive attention?" rows={2} />
+    </div>
+    <TextAreaInput label="Chapter instructions" value={value.instructions} onChange={v => update('instructions', v)} placeholder="Specific events, dialogue beats, details to include, or things the generator must not change..." />
+  </section>;
+}
