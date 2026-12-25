@@ -39,6 +39,15 @@ async function ensureBookSchema() {
         );
       }
 
+      // Multi-select story formats, audiences and genres need room for
+      // several joined labels in databases created by older app versions.
+      for (const column of ["format", "audience", "genre"]) {
+        const existingColumn = rows.find((row) => row.Field === column);
+        if (existingColumn && !String(existingColumn.Type).toLowerCase().includes("500")) {
+          await db.query(`ALTER TABLE books MODIFY COLUMN \`${column}\` VARCHAR(500)`);
+        }
+      }
+
       const missingColumns = {
         characters: "LONGTEXT",
         story_settings: "LONGTEXT",
