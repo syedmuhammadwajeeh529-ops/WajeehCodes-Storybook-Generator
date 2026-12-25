@@ -10,6 +10,7 @@ const BOOK_COLUMNS = [
   "language",
   "genre",
   "characters",
+  "story_settings",
   "setting",
   "chapters",
   "summary",
@@ -19,7 +20,7 @@ const BOOK_COLUMNS = [
   "chapter_count"
 ];
 
-const JSON_COLUMNS = new Set(["characters", "chapters", "directions"]);
+const JSON_COLUMNS = new Set(["characters", "story_settings", "chapters", "directions"]);
 
 let schemaReady;
 
@@ -40,6 +41,7 @@ async function ensureBookSchema() {
 
       const missingColumns = {
         characters: "LONGTEXT",
+        story_settings: "LONGTEXT",
         setting: "TEXT",
         chapters: "LONGTEXT",
         directions: "LONGTEXT"
