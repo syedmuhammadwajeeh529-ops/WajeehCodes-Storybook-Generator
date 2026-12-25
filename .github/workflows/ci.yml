@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate:
-    name: Lint and production build
+    name: Lint, tests and production build
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -28,6 +28,9 @@ jobs:
 
       - name: Run ESLint
         run: npm run lint
+
+      - name: Run backend unit tests
+        run: npm test
 
       - name: Build production bundle
         run: npm run build
