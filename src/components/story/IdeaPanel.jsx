@@ -35,9 +35,10 @@ export default function IdeaPanel({
   const minWords = Number(chapterSettings.wordMin) || 0;
   const maxWords = Number(chapterSettings.wordMax) || 0;
   const invalidCustomLength = chapterSettings.lengthMode === 'Custom' && (!minWords || !maxWords || maxWords <= minWords || minWords > 10000 || maxWords > 10000);
+  const invalidCustomGenre = (chapterSettings.genre || []).includes('Custom') && !chapterSettings.customGenre?.trim();
   const steps = ['Story idea', 'Story settings', 'World settings', 'Characters', 'Chapter settings', 'Generate'];
 
-  return <form onSubmit={(e) => { e.preventDefault(); if (idea.trim() && !busy && !invalidCustomLength) onGenerate(); }} className="space-y-5">
+  return <form onSubmit={(e) => { e.preventDefault(); if (idea.trim() && !busy && !invalidCustomLength && !invalidCustomGenre) onGenerate(); }} className="space-y-5">
     <ol className="flex flex-wrap gap-x-3 gap-y-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b887c]">
       {steps.map((step, index) => (
         <li key={step} className="flex items-center gap-1.5">
@@ -108,7 +109,7 @@ export default function IdeaPanel({
 
     {error && <p role="alert" className="text-sm text-[#a34235] bg-[#f9eee9] rounded-xl p-3">{error}</p>}
 
-    <button type="submit" disabled={busy || !idea.trim() || invalidCustomLength} className="w-full rounded-2xl bg-[#354834] text-white px-5 py-4 flex items-center justify-center gap-2 font-semibold hover:bg-[#253626] disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
+    <button type="submit" disabled={busy || !idea.trim() || invalidCustomLength || invalidCustomGenre} className="w-full rounded-2xl bg-[#354834] text-white px-5 py-4 flex items-center justify-center gap-2 font-semibold hover:bg-[#253626] disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
       {busy
         ? <><Sparkles size={17} className="animate-pulse" />{status === 'story' ? 'Writing Chapter 1…' : 'Writing…'}</>
         : <><BookOpenText size={17} />Generate Chapter 1</>}
