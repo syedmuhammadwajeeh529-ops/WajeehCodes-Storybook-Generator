@@ -42,7 +42,7 @@ export default function StoryWorkspace(s) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#7864bd]">
-                    <Sparkles size={13} /> AI story inspiration
+                    <SparklesIcon size={13} /> AI story inspiration
                   </div>
                   <h2 className="mt-1 font-serif text-xl text-[#34304d]">Pick a spark. Build a whole world.</h2>
                   <p className="mt-1 text-xs text-[#817b91]">Three fresh ideas, ready to become a complete story configuration.</p>
