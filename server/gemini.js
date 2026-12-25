@@ -9,11 +9,6 @@ import {
   generateKenariStructured,
   isKenariConfigured,
 } from "./kenari.js";
-import {
-  generateSpekaStory,
-  generateSpekaStructured,
-  isSpekaFallbackEnabled,
-} from "./speka.js";
 
 const GEMINI_MODEL = "gemini-3.8-flash";
 const GEMINI_TIMEOUT_MS = 25_000;
@@ -149,18 +144,9 @@ async function runProviderFallbacks(prompt, schema) {
         : generateKenariStory(prompt),
     });
   }
-  if (isSpekaFallbackEnabled()) {
-    providers.push({
-      name: "Speka",
-      run: () => schema
-        ? generateSpekaStructured(prompt, schema)
-        : generateSpekaStory(prompt),
-    });
-  }
-
   if (!providers.length) {
     throw new Error(
-      "No AI providers are configured. Add GEMINI_API_KEY, OPENROUTER_API_KEY or KENARI_API_KEY. Speka is optional and requires explicit paid-fallback opt-in."
+      "No AI providers are configured. Add GEMINI_API_KEY, OPENROUTER_API_KEY or KENARI_API_KEY."
     );
   }
 
