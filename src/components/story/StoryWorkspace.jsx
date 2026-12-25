@@ -1,8 +1,7 @@
 import React from 'react';
-import { Sparkles as SparklesIcon } from 'lucide-react';
+import { Sparkles as SparklesIcon, RefreshCw } from 'lucide-react';
 import IdeaPanel from './IdeaPanel';
 import StoryReader from './StoryReader';
-import { RefreshCw, Sparkles, WandSparkles } from 'lucide-react';
 
 export default function StoryWorkspace(s) {
   // Give the new-story form the full available width.
@@ -67,7 +66,7 @@ export default function StoryWorkspace(s) {
                       <h3 className="mt-2 font-serif text-lg leading-tight text-[#37314f]">{item.title}</h3>
                       <p className="mt-2 text-xs leading-relaxed text-[#777184]">{item.premise}</p>
                       <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-[#66549e] group-hover:text-[#443576]">
-                        {s.applyingIdeaId === item.id ? <><RefreshCw size={11} className="animate-spin" /> Building configuration…</> : <><WandSparkles size={11} /> Use this idea</>}
+                        {s.applyingIdeaId === item.id ? <><RefreshCw size={11} className="animate-spin" /> Building configuration…</> : <><SparklesIcon size={11} /> Use this idea</>}
                       </span>
                     </button>
                   ))}
