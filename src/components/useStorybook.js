@@ -562,7 +562,9 @@ function recentChaptersBlock(book, maxChars) {
 
 function chapterGenreText(book, index) {
   const ch = (book.chapters || [])[index];
-  return normalizeSelections(ch?.genre, []).filter(item => item !== 'Auto' && item !== 'Custom').join(' + ');
+  const selected = normalizeSelections(ch?.genre, []).filter(item => item !== 'Auto' && item !== 'Custom');
+  if (normalizeSelections(ch?.genre, []).includes('Custom') && ch?.customGenre?.trim()) selected.push(ch.customGenre.trim());
+  return selected.join(' + ');
 }
 
 function sharedContext(book) {
@@ -759,6 +761,9 @@ function continuePrompt(book, currentBody, pendingInstruction, chapterSettings) 
   );
 
   parts.push(continuationGoal);
+  const continuationGenres = normalizeSelections(chapterSettings?.genre).filter(item => item !== 'Auto' && item !== 'Custom');
+  if (normalizeSelections(chapterSettings?.genre).includes('Custom') && chapterSettings?.customGenre?.trim()) continuationGenres.push(chapterSettings.customGenre.trim());
+  if (continuationGenres.length) parts.push('Continue using this genre blend: ' + continuationGenres.join(' + ') + '.');
   const savedDirection = chapterDirectionText(chapterSettings);
   if (savedDirection) parts.push(savedDirection);
 
@@ -1502,13 +1507,8 @@ export default function useStorybook() {
       );
     }
 
-    if (
-      oldCh?.genre &&
-      oldCh.genre !== 'Auto' &&
-      oldCh.genre !== 'Custom'
-    ) {
-      parts.push(`Preserve the genre for this ${entryLabel}: ${oldCh.genre}.`);
-    }
+    const previousGenres = chapterGenreText(book, index);
+    if (previousGenres) parts.push(`Preserve the genre blend for this ${entryLabel}: ${previousGenres}.`);
 
     const oldCreativeSettings = chapterDirectionText(oldCh?.creativeSettings || {});
     if (oldCreativeSettings) parts.push(oldCreativeSettings);
