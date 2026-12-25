@@ -117,7 +117,7 @@ function TextAreaInput({ label, hint, value, onChange, placeholder, rows = 3 }) 
 // ---- Story-level settings ----
 
 export function PerspectivePicker({ value, onChange }) {
-  return <Pick label="Narrative perspective" value={value} options={PERSPECTIVES} onChange={onChange} hint="Choose the grammatical viewpoint used throughout the story." />;
+  return <Pick label="Narrative perspective" value={value} options={PERSPECTIVES} onChange={onChange} hint="First person uses I; second person addresses you; third person uses character names and he/she/they. Third person defaults to a limited viewpoint unless your custom instructions request omniscient narration." />;
 }
 
 export function AudiencePicker({ value, onChange }) {
