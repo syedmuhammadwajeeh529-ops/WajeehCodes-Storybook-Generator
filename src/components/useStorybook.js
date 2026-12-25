@@ -632,11 +632,7 @@ function genPrompt(book, currentInstruction, chapterSettings) {
   const lengthLabel = 'this ' + entryLabel + ' ONLY';
 
   parts.push(
-    format === 'Short story collection'
-      ? `Write Short Story ${nextNumber} in the collection "${book.title}".`
-      : format === 'Episodic series'
-        ? `Write Episode ${nextNumber} of "${book.title}".`
-        : `Write Chapter ${nextNumber} of the story "${book.title}".`
+    `Write ${entryLabel.charAt(0).toUpperCase() + entryLabel.slice(1)} ${nextNumber} of "${book.title}". Use the selected format's natural heading and internal structure.`
   );
 
   parts.push(persistentContext(book));
