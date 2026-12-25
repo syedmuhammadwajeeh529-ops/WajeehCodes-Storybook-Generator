@@ -132,8 +132,12 @@ export function LanguagePicker({ value, onChange }) {
   return <Pick label="Output language" value={value} options={LANGUAGES} onChange={onChange} />;
 }
 
-export function GenrePicker({ value, onChange }) {
-  return <MultiPick label="Genre" values={value} options={GENRES} onChange={onChange} hint="Select multiple genres to blend them. The first selected genre is the primary genre." />;
+export function GenrePicker({ value, onChange, customGenre, onCustomGenreChange }) {
+  const selected = Array.isArray(value) ? value : value ? [value] : [];
+  return <div className="space-y-2">
+    <MultiPick label="Genre" values={value} options={GENRES} onChange={onChange} hint="Select multiple genres to blend them. The first selected genre is the primary genre." />
+    {selected.includes('Custom') && <TextInput label="Custom genre" value={customGenre} onChange={onCustomGenreChange} placeholder="Describe your custom genre or subgenre..." voice />}
+  </div>;
 }
 
 export function ChapterLengthPicker({ mode, onModeChange, wordMin, wordMax, onRangeChange }) {
