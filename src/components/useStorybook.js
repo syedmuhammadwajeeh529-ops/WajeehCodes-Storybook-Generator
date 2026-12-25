@@ -42,7 +42,7 @@ function resolveRange(mode, wordMin, wordMax) {
 
 // API helpers -----------------------------------------------------------------
 
-const AI_REQUEST_TIMEOUT_MS = 65_000;
+const AI_REQUEST_TIMEOUT_MS = 180_000;
 
 async function callGemini(prompt, schema) {
   const controller = new AbortController();
