@@ -60,11 +60,17 @@ function MultiPick({ label, values, options, onChange, descriptions, hint, exclu
         </button>;
       })}
     </div>
-    {descriptions && selected.filter(item => item !== 'Auto').map(item => (
-      <p key={item} className="mt-2 text-[11px] leading-relaxed text-[#777365]">
-        <strong>{item}:</strong> {descriptions[item]}
-      </p>
-    ))}
+    {descriptions && <details className="mt-3 rounded-lg border border-[#e4e0d4] bg-white px-3 py-2">
+      <summary className="cursor-pointer text-[11px] font-semibold text-[#57654b]">How each story format should be written</summary>
+      <div className="mt-2 space-y-2.5">
+        {options.filter(option => option !== 'Auto').map(option => (
+          <div key={option} className="border-t border-[#eeeae1] pt-2 first:border-0 first:pt-0">
+            <p className="text-[11px] font-bold text-[#3c4436]">{option}</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-[#777365]">{descriptions[option]}</p>
+          </div>
+        ))}
+      </div>
+    </details>}
     {hint && <p className="mt-2 text-[11px] text-[#8b887c]">{hint}</p>}
   </div>;
 }
