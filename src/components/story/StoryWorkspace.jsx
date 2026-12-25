@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles as SparklesIcon } from 'lucide-react';
+import { Sparkles as SparklesIcon, RefreshCw } from 'lucide-react';
 import IdeaPanel from './IdeaPanel';
 import StoryReader from './StoryReader';
 
@@ -37,6 +37,47 @@ export default function StoryWorkspace(s) {
                 your opening chapter.
               </p>
             </div>
+
+            <section className="rounded-[1.5rem] border border-[#e2deed] bg-gradient-to-br from-[#fbf9ff] to-[#f3effb] p-4 sm:p-5 space-y-3" aria-label="AI story ideas">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#7864bd]">
+                    <Sparkles size={13} /> AI story inspiration
+                  </div>
+                  <h2 className="mt-1 font-serif text-xl text-[#34304d]">Pick a spark. Build a whole world.</h2>
+                  <p className="mt-1 text-xs text-[#817b91]">Three fresh ideas, ready to become a complete story configuration.</p>
+                </div>
+                <button type="button" onClick={s.generateStoryIdeas} disabled={s.storyIdeasLoading || Boolean(s.applyingIdeaId)} className="inline-flex items-center gap-2 rounded-xl border border-[#d9d1ec] bg-white px-3 py-2 text-xs font-semibold text-[#5b4b91] hover:bg-[#f8f5ff] disabled:opacity-50">
+                  <RefreshCw size={13} className={s.storyIdeasLoading ? 'animate-spin' : ''} /> Refresh ideas
+                </button>
+              </div>
+              {s.storyIdeasLoading ? (
+                <div className="grid sm:grid-cols-3 gap-2.5">
+                  {[1, 2, 3].map((item) => <div key={item} className="min-h-28 rounded-xl border border-[#e6e0f0] bg-white/80 p-3 animate-pulse"><div className="h-3 w-2/3 rounded bg-[#eee9f7]" /><div className="mt-3 h-2 w-full rounded bg-[#f1edf7]" /><div className="mt-2 h-2 w-5/6 rounded bg-[#f1edf7]" /><div className="mt-2 h-2 w-4/6 rounded bg-[#f1edf7]" /></div>)}
+                </div>
+              ) : s.storyIdeas.length ? (
+                <div className="grid sm:grid-cols-3 gap-2.5">
+                  {s.storyIdeas.map((item) => (
+                    <button key={item.id} type="button" onClick={() => s.applyStoryIdea(item)} disabled={Boolean(s.applyingIdeaId)} className="group min-w-0 rounded-xl border border-[#e4deef] bg-white p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-[#b9acd9] hover:shadow-md disabled:cursor-wait disabled:opacity-60">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[10px] font-bold tracking-[0.14em] text-[#a49ab9]">{String(Number(item.id.split('-')[1])).padStart(2, '0')}</span>
+                        <span className="rounded-full bg-[#f1edf8] px-2 py-0.5 text-[9px] font-semibold text-[#7665a8]">{item.genre}</span>
+                      </div>
+                      <h3 className="mt-2 font-serif text-lg leading-tight text-[#37314f]">{item.title}</h3>
+                      <p className="mt-2 text-xs leading-relaxed text-[#777184]">{item.premise}</p>
+                      <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-[#66549e] group-hover:text-[#443576]">
+                        {s.applyingIdeaId === item.id ? <><RefreshCw size={11} className="animate-spin" /> Building configuration…</> : <><SparklesIcon size={11} /> Use this idea</>}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-[#d9d1ec] bg-white/70 px-4 py-5 text-center">
+                  <p className="text-xs text-[#817b91]">Your three ideas will appear here. You can also start typing your own idea below.</p>
+                  <button type="button" onClick={s.generateStoryIdeas} className="mt-2 text-xs font-semibold text-[#66549e] hover:underline">Generate ideas</button>
+                </div>
+              )}
+            </section>
 
             <IdeaPanel
               idea={s.idea}

@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { CHAPTER_RANGES, FORMAT_DESCRIPTIONS } from './story/storyOptions';
+import { CHAPTER_RANGES, FORMAT_DESCRIPTIONS, PERSPECTIVES, AUDIENCES, FORMATS, LANGUAGES, GENRES, LENGTH_OPTIONS } from './story/storyOptions';
 import { generateInitialCover, maybeRefreshCover } from './story/coverGenerator';
 import { apiUrl } from '../lib/api';
 
@@ -324,6 +324,97 @@ const suggestionChoiceSchema = {
     suggestion: { type: 'string' }
   },
   required: ['suggestion']
+};
+
+const storyIdeasSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    ideas: {
+      type: 'array',
+      minItems: 3,
+      maxItems: 3,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          title: { type: 'string' },
+          premise: { type: 'string' },
+          genre: { type: 'string' }
+        },
+        required: ['title', 'premise', 'genre']
+      }
+    }
+  },
+  required: ['ideas']
+};
+
+const storyConfigurationSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    storyIdea: { type: 'string' },
+    perspective: { type: 'string', enum: PERSPECTIVES },
+    audience: { type: 'array', items: { type: 'string', enum: AUDIENCES } },
+    format: { type: 'array', items: { type: 'string', enum: FORMATS } },
+    language: { type: 'string', enum: LANGUAGES },
+    genre: { type: 'array', items: { type: 'string', enum: GENRES } },
+    customGenre: { type: 'string' },
+    setting: { type: 'string' },
+    characters: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          name: { type: 'string' },
+          age: { type: 'string' },
+          role: { type: 'string' },
+          personality: { type: 'string' },
+          traits: { type: 'string' },
+          relationships: { type: 'string' },
+          description: { type: 'string' }
+        },
+        required: ['name', 'age', 'role', 'personality', 'traits', 'relationships', 'description']
+      }
+    },
+    storySettings: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        timeAtmosphere: { type: 'string' },
+        narrativeTense: { type: 'string', enum: ['Auto', 'Past tense', 'Present tense'] },
+        plotStructure: { type: 'string', enum: ['Auto', 'Three-act structure', "Hero's Journey", 'Mystery / reveal structure', 'Non-linear timeline', 'Circular structure', 'Multiple timelines', 'Episodic structure'] },
+        worldRules: { type: 'string' },
+        worldDetails: { type: 'string' },
+        themes: { type: 'string' },
+        tone: { type: 'string' },
+        proseStyle: { type: 'string' },
+        pacing: { type: 'string' },
+        contentBoundaries: { type: 'string' },
+        customInstructions: { type: 'string' }
+      },
+      required: ['timeAtmosphere', 'narrativeTense', 'plotStructure', 'worldRules', 'worldDetails', 'themes', 'tone', 'proseStyle', 'pacing', 'contentBoundaries', 'customInstructions']
+    },
+    chapterSettings: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        genre: { type: 'array', items: { type: 'string', enum: GENRES } },
+        customGenre: { type: 'string' },
+        lengthMode: { type: 'string', enum: LENGTH_OPTIONS },
+        wordMin: { type: 'string' },
+        wordMax: { type: 'string' },
+        tone: { type: 'string' },
+        pacing: { type: 'string' },
+        ending: { type: 'string' },
+        sceneFocus: { type: 'string' },
+        instructions: { type: 'string' }
+      },
+      required: ['genre', 'customGenre', 'lengthMode', 'wordMin', 'wordMax', 'tone', 'pacing', 'ending', 'sceneFocus', 'instructions']
+    }
+  },
+  required: ['storyIdea', 'perspective', 'audience', 'format', 'language', 'genre', 'customGenre', 'setting', 'characters', 'storySettings', 'chapterSettings']
 };
 
 // Prompt builders -------------------------------------------------------------
@@ -906,6 +997,9 @@ export default function useStorybook() {
   const [suggestions, setSuggestions] = useState([]);
   const [saving, setSaving] = useState(false);
   const [coverStatus, setCoverStatus] = useState('idle');
+  const [storyIdeas, setStoryIdeas] = useState([]);
+  const [storyIdeasLoading, setStoryIdeasLoading] = useState(false);
+  const [applyingIdeaId, setApplyingIdeaId] = useState(null);
 
   const bookRef = useRef(null);
   bookRef.current = book;
@@ -1049,6 +1143,77 @@ export default function useStorybook() {
     }
   };
 
+  const generateStoryIdeas = useCallback(async () => {
+    setStoryIdeas([]);
+    setStoryIdeasLoading(true);
+    setApplyingIdeaId(null);
+    setError('');
+
+    try {
+      const result = await callGemini(
+        'Create exactly three original, varied, compelling story ideas for a general storybook creator. Avoid clichés and make the concepts distinct in genre, setting, central conflict and emotional hook. Each idea must have a memorable short title, a vivid 2–3 sentence premise that can be expanded into a complete story, and one concise primary genre label. Return exactly three ideas.',
+        storyIdeasSchema
+      );
+
+      const ideas = Array.isArray(result?.ideas)
+        ? result.ideas.filter((item) => item?.title?.trim() && item?.premise?.trim()).slice(0, 3)
+        : [];
+
+      if (ideas.length !== 3) {
+        throw new Error('The AI did not return three complete story ideas. Please try again.');
+      }
+
+      setStoryIdeas(ideas.map((item, index) => ({ ...item, id: `idea-${index + 1}` })));
+    } catch (err) {
+      setError(err?.message || 'Story ideas could not be loaded. You can still write your own idea.');
+    } finally {
+      setStoryIdeasLoading(false);
+    }
+  }, []);
+
+  const applyStoryIdea = useCallback(async (selectedIdea) => {
+    if (!selectedIdea?.premise || applyingIdeaId) return;
+
+    setApplyingIdeaId(selectedIdea.id);
+    setError('');
+
+    try {
+      const result = await callGemini(
+        `Turn this selected story concept into a complete, coherent story-writing configuration. Expand the premise into a polished, detailed story prompt that preserves its core idea and gives the author a strong starting point. Fill every configuration area thoughtfully: narrative perspective, audience, story format, output language, genre, setting/world, characters, world direction, and chapter direction. Choose sensible specific values rather than Auto wherever the concept gives enough information. Keep all generated details mutually consistent and suitable for the premise. Use only supported values when choosing perspective, audience, format, language, and chapter length.\n\nSelected idea: ${selectedIdea.title}\nPremise: ${selectedIdea.premise}\nSuggested genre: ${selectedIdea.genre || 'Choose what fits best'}\n\nReturn a complete configuration. The expanded storyIdea should be a standalone multi-paragraph prompt ready for the story generator. If a field is not necessary, provide an empty string or an appropriate Auto value. Include 1–4 well-developed main characters when the concept benefits from them; otherwise return an empty characters array.`,
+        storyConfigurationSchema
+      );
+
+      const expandedIdea = result?.storyIdea?.trim();
+      if (!expandedIdea) throw new Error('The story idea could not be expanded. Please try again.');
+
+      setIdea(expandedIdea);
+      const validAudience = normalizeSelections(result.audience).filter((item) => AUDIENCES.includes(item));
+      const validFormat = normalizeSelections(result.format).filter((item) => FORMATS.includes(item));
+      const validGenre = normalizeSelections(result.chapterSettings?.genre || result.genre).filter((item) => GENRES.includes(item));
+      setConfig({
+        perspective: PERSPECTIVES.includes(result.perspective) ? result.perspective : DEFAULT_CONFIG.perspective,
+        audience: validAudience.length ? validAudience : DEFAULT_CONFIG.audience,
+        format: validFormat.length ? validFormat : DEFAULT_CONFIG.format,
+        language: LANGUAGES.includes(result.language) ? result.language : DEFAULT_CONFIG.language
+      });
+      setSetting(result.setting || '');
+      setCharacters(Array.isArray(result.characters) ? result.characters : []);
+      setStorySettings({ ...DEFAULT_STORY_SETTINGS, ...(result.storySettings || {}) });
+      setChapterSettings({
+        ...DEFAULT_CHAPTER,
+        ...(result.chapterSettings || {}),
+        lengthMode: LENGTH_OPTIONS.includes(result.chapterSettings?.lengthMode) ? result.chapterSettings.lengthMode : DEFAULT_CHAPTER.lengthMode,
+        genre: validGenre.length ? validGenre : DEFAULT_CHAPTER.genre,
+        wordMin: String(result.chapterSettings?.wordMin || ''),
+        wordMax: String(result.chapterSettings?.wordMax || '')
+      });
+    } catch (err) {
+      setError(err?.message || 'The selected idea could not be expanded into a story configuration.');
+    } finally {
+      setApplyingIdeaId(null);
+    }
+  }, [applyingIdeaId]);
+
   const startNewStory = useCallback(() => {
     setBook(null);
     setIdea('');
@@ -1059,9 +1224,11 @@ export default function useStorybook() {
     setChapterSettings(DEFAULT_CHAPTER);
     setError('');
     setSuggestions([]);
+    setStoryIdeas([]);
     setView('workspace');
     setStarted(true);
-  }, []);
+    generateStoryIdeas();
+  }, [generateStoryIdeas]);
 
   const goToStart = useCallback(() => {
     setBook(null);
@@ -1075,6 +1242,8 @@ export default function useStorybook() {
     setChapterSettings(DEFAULT_CHAPTER);
     setError('');
     setSuggestions([]);
+    setStoryIdeas([]);
+    setApplyingIdeaId(null);
   }, []);
 
   const goToStories = useCallback(() => {
@@ -1931,6 +2100,11 @@ export default function useStorybook() {
     status,
     error,
     suggestions,
+    storyIdeas,
+    storyIdeasLoading,
+    applyingIdeaId,
+    generateStoryIdeas,
+    applyStoryIdea,
     saving,
     coverStatus,
     generate,
