@@ -34,10 +34,14 @@ function MultiPick({ label, values, options, onChange, descriptions, hint, exclu
     : rawSelected;
   const toggle = (option) => {
     let next;
-    if (exclusiveOptions.includes(option)) next = [option];
-    else if (selected.some(item => exclusiveOptions.includes(item))) next = [option];
-    else next = selected.includes(option) ? selected.filter(item => item !== option) : [...selected, option];
-    onChange(next.length ? next : [exclusiveOptions[0] || 'Auto']);
+    if (exclusiveOptions.includes(option)) {
+      next = selected.includes(option) ? [] : [option];
+    } else if (selected.some(item => exclusiveOptions.includes(item))) {
+      return;
+    } else {
+      next = selected.includes(option) ? selected.filter(item => item !== option) : [...selected, option];
+    }
+    onChange(next);
   };
 
   return <div className="rounded-xl border border-[#ddd8cb] bg-[#faf8f2] px-3.5 py-3">
@@ -48,12 +52,14 @@ function MultiPick({ label, values, options, onChange, descriptions, hint, exclu
     <div className="flex flex-wrap gap-1.5">
       {options.map(option => {
         const active = selected.includes(option);
+        const blocked = selected.some(item => exclusiveOptions.includes(item)) && !active;
         return <button
           key={option}
           type="button"
+          disabled={blocked}
           aria-pressed={active}
           onClick={() => toggle(option)}
-          className={`rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${active ? 'border-[#57654b] bg-[#e8ecdf] text-[#354834]' : 'border-[#ded9cc] bg-white text-[#716d62] hover:border-[#aeb7a1]'}`}
+          className={`rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${active ? 'border-[#57654b] bg-[#e8ecdf] text-[#354834]' : blocked ? 'cursor-not-allowed border-[#e8e4da] bg-[#f1efe9] text-[#b5b0a5]' : 'border-[#ded9cc] bg-white text-[#716d62] hover:border-[#aeb7a1]'}`}
         >
           {active ? '✓ ' : '+ '}{option}
         </button>;
