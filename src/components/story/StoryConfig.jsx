@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   GENRES,
@@ -6,8 +6,9 @@ import {
   AUDIENCES,
   FORMATS,
   FORMAT_DESCRIPTIONS,
-  LANGUAGES,
-  LENGTH_OPTIONS
+  LENGTH_OPTIONS,
+  PLOT_STRUCTURES,
+  LANGUAGE_CATALOG
 } from './storyOptions';
 import VoiceInput from './VoiceInput';
 
@@ -26,19 +27,17 @@ function Pick({ label, value, options, onChange, hint }) {
   </label>;
 }
 
-function MultiPick({ label, values, options, onChange, descriptions, hint, exclusiveAuto = true }) {
-  const selected = Array.isArray(values) ? values : values ? [values] : [];
+function MultiPick({ label, values, options, onChange, descriptions, hint, exclusiveOptions = ['Auto'] }) {
+  const rawSelected = Array.isArray(values) ? values : values ? [values] : [];
+  const selected = rawSelected.some(item => exclusiveOptions.includes(item))
+    ? [rawSelected.find(item => exclusiveOptions.includes(item))]
+    : rawSelected;
   const toggle = (option) => {
     let next;
-    if (exclusiveAuto && option === 'Auto') {
-      next = ['Auto'];
-    } else {
-      const withoutAuto = selected.filter(item => item !== 'Auto');
-      next = withoutAuto.includes(option)
-        ? withoutAuto.filter(item => item !== option)
-        : [...withoutAuto, option];
-    }
-    onChange(next.length ? next : (exclusiveAuto ? ['Auto'] : []));
+    if (exclusiveOptions.includes(option)) next = [option];
+    else if (selected.some(item => exclusiveOptions.includes(item))) next = [option];
+    else next = selected.includes(option) ? selected.filter(item => item !== option) : [...selected, option];
+    onChange(next.length ? next : [exclusiveOptions[0] || 'Auto']);
   };
 
   return <div className="rounded-xl border border-[#ddd8cb] bg-[#faf8f2] px-3.5 py-3">
@@ -123,21 +122,46 @@ export function PerspectivePicker({ value, onChange }) {
 }
 
 export function AudiencePicker({ value, onChange }) {
-  return <MultiPick label="Audience" values={value} options={AUDIENCES} onChange={onChange} hint="You can combine audience groups. Select Auto alone to let the generator decide." />;
+  return <MultiPick label="Audience" values={value} options={AUDIENCES} onChange={onChange} exclusiveOptions={['Auto', 'All ages']} hint="Combine specific audience groups. Auto and All ages are exclusive and cannot be combined with another audience." />;
 }
 
 export function FormatPicker({ value, onChange }) {
-  return <MultiPick label="Story format" values={value} options={FORMATS} onChange={onChange} descriptions={FORMAT_DESCRIPTIONS} hint="Select one main format or combine compatible formats. The first selected format is the primary structure." />;
+  return <MultiPick label="Story format" values={value} options={FORMATS} onChange={onChange} descriptions={FORMAT_DESCRIPTIONS} exclusiveOptions={['Auto']} hint="Select one main format or combine compatible formats. Auto is exclusive. The first selected format is the primary structure." />;
 }
 
 export function LanguagePicker({ value, onChange }) {
-  return <Pick label="Output language" value={value} options={LANGUAGES} onChange={onChange} />;
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const selected = value || 'Auto';
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    if (!needle) return LANGUAGE_CATALOG.slice(0, 40);
+    return LANGUAGE_CATALOG.filter(language => language.name.toLocaleLowerCase().includes(needle) || language.code.includes(needle)).slice(0, 40);
+  }, [query]);
+  const choose = language => { onChange(language); setQuery(''); setOpen(false); };
+  return <div className="relative rounded-xl border border-[#ddd8cb] bg-[#faf8f2] px-3.5 py-2.5">
+    <label className="block"><span className="mb-1 block text-[11px] font-semibold tracking-wide text-[#8b887c]">Output language</span>
+      <input role="combobox" aria-expanded={open} aria-controls="story-language-options" value={open ? query : selected}
+        onFocus={() => { setQuery(selected === 'Auto' ? '' : selected); setOpen(true); }}
+        onChange={event => { setQuery(event.target.value); setOpen(true); }}
+        onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}
+        placeholder="Search 7,700+ languages by name or ISO code..."
+        className="w-full border-0 bg-transparent p-0 text-sm font-semibold text-[#2c342b] outline-none placeholder:text-[#a7a094]" />
+    </label>
+    {open && <div id="story-language-options" role="listbox" className="absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-xl border border-[#d7d0c3] bg-white p-1.5 shadow-xl">
+      {(!query.trim() || 'auto'.includes(query.trim().toLocaleLowerCase())) && <button type="button" role="option" aria-selected={selected === 'Auto'} onClick={() => choose('Auto')} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-[#eef0e8]"><span>Auto</span><span className="text-[10px] text-[#8b887c]">Let the generator choose</span></button>}
+      {filtered.map(language => <button type="button" role="option" aria-selected={selected === language.name} key={language.code} onClick={() => choose(language.name)} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[#2c342b] hover:bg-[#eef0e8]"><span>{language.name}</span><span className="ml-3 text-[10px] uppercase text-[#8b887c]">{language.code}</span></button>)}
+      {filtered.length === 0 && <p className="px-3 py-3 text-xs text-[#8b887c]">No matching language found. Try another name or ISO 639-3 code.</p>}
+      {filtered.length === 40 && <p className="px-3 py-2 text-[10px] text-[#8b887c]">Showing the first 40 matches. Refine your search.</p>}
+    </div>}
+    <p className="mt-1 text-[10px] text-[#8b887c]">Search the ISO 639-3 catalogue of living, historical, extinct, and constructed languages.</p>
+  </div>;
 }
 
 export function GenrePicker({ value, onChange, customGenre, onCustomGenreChange }) {
   const selected = Array.isArray(value) ? value : value ? [value] : [];
   return <div className="space-y-2">
-    <MultiPick label="Genre" values={value} options={GENRES} onChange={onChange} hint="Select multiple genres to blend them. The first selected genre is the primary genre." />
+    <MultiPick label="Genre" values={value} options={GENRES} onChange={onChange} exclusiveOptions={['Auto', 'Custom']} hint="Select multiple genres to blend them. Auto and Custom are exclusive selections." />
     {selected.includes('Custom') && <TextInput label="Custom genre" value={customGenre} onChange={onCustomGenreChange} placeholder="Describe your custom genre or subgenre..." voice />}
   </div>;
 }
@@ -192,7 +216,7 @@ export function StoryWorldSettings({ value = {}, onChange }) {
     <TextAreaInput label="Worldbuilding details" value={value.worldDetails} onChange={v => update('worldDetails', v)} placeholder="Culture, history, communities, laws, technology, transportation, economy, customs, and everyday life..." />
     <div className="grid sm:grid-cols-2 gap-3">
       <Pick label="Narrative tense" value={value.narrativeTense || 'Auto'} options={['Auto', 'Past tense', 'Present tense']} onChange={v => update('narrativeTense', v)} />
-      <Pick label="Plot structure" value={value.plotStructure || 'Auto'} options={['Auto', 'Three-act structure', "Hero's Journey", 'Mystery / reveal structure', 'Non-linear timeline', 'Circular structure', 'Multiple timelines', 'Episodic structure']} onChange={v => update('plotStructure', v)} />
+      <Pick label="Plot structure" value={value.plotStructure || 'Auto'} options={PLOT_STRUCTURES} onChange={v => update('plotStructure', v)} />
     </div>
     <div className="grid sm:grid-cols-2 gap-3">
       <TextAreaInput label="Themes and motifs" value={value.themes} onChange={v => update('themes', v)} placeholder="Family, freedom, trust, identity, loss, belonging..." rows={2} />
