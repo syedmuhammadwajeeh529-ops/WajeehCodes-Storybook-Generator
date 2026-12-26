@@ -6,7 +6,6 @@ import {
   AUDIENCES,
   FORMATS,
   FORMAT_DESCRIPTIONS,
-  LANGUAGES,
   LENGTH_OPTIONS,
   PLOT_STRUCTURES,
   LANGUAGE_CATALOG
@@ -29,7 +28,10 @@ function Pick({ label, value, options, onChange, hint }) {
 }
 
 function MultiPick({ label, values, options, onChange, descriptions, hint, exclusiveOptions = ['Auto'] }) {
-  const selected = Array.isArray(values) ? values : values ? [values] : [];
+  const rawSelected = Array.isArray(values) ? values : values ? [values] : [];
+  const selected = rawSelected.some(item => exclusiveOptions.includes(item))
+    ? [rawSelected.find(item => exclusiveOptions.includes(item))]
+    : rawSelected;
   const toggle = (option) => {
     let next;
     if (exclusiveOptions.includes(option)) next = [option];
