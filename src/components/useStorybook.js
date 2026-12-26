@@ -27,7 +27,16 @@ const normalizeAudience = value => {
   if (values.includes('All ages')) return ['All ages'];
   return values.map(item => ({ 'Young adult': 'Young adults', Adult: 'Adults' }[item] || item));
 };
-const normalizeFormat = value => normalizeSelections(value, ['Auto']).map(item => item === 'Episodic' ? 'Episodic series' : item);
+const normalizeFormat = value => {
+  const values = normalizeSelections(value, ['Auto']).map(item => item === 'Episodic' ? 'Episodic series' : item);
+  return values.includes('Auto') ? ['Auto'] : values;
+};
+const normalizeGenreSelections = value => {
+  const values = normalizeSelections(value, []);
+  if (values.includes('Auto')) return ['Auto'];
+  if (values.includes('Custom')) return ['Custom'];
+  return values;
+};
 
 const countWords = (text) =>
   (text || '').trim()
@@ -674,8 +683,8 @@ function recentChaptersBlock(book, maxChars) {
 
 function chapterGenreText(book, index) {
   const ch = (book.chapters || [])[index];
-  const selected = normalizeSelections(ch?.genre, []).filter(item => item !== 'Auto' && item !== 'Custom');
-  if (normalizeSelections(ch?.genre, []).includes('Custom') && ch?.customGenre?.trim()) selected.push(ch.customGenre.trim());
+  const selected = normalizeGenreSelections(ch?.genre).filter(item => item !== 'Auto' && item !== 'Custom');
+  if (normalizeGenreSelections(ch?.genre).includes('Custom') && ch?.customGenre?.trim()) selected.push(ch.customGenre.trim());
   return selected.join(' + ');
 }
 
@@ -775,7 +784,7 @@ function genPrompt(book, currentInstruction, chapterSettings) {
     );
   }
 
-  const selectedGenres = normalizeSelections(chapterSettings?.genre);
+  const selectedGenres = normalizeGenreSelections(chapterSettings?.genre);
   const genreNames = selectedGenres.filter(item => item !== 'Auto' && item !== 'Custom');
   if (selectedGenres.includes('Custom') && chapterSettings?.customGenre?.trim()) genreNames.push(chapterSettings.customGenre.trim());
   const genre = genreNames.length
@@ -871,8 +880,8 @@ function continuePrompt(book, currentBody, pendingInstruction, chapterSettings) 
   );
 
   parts.push(continuationGoal);
-  const continuationGenres = normalizeSelections(chapterSettings?.genre).filter(item => item !== 'Auto' && item !== 'Custom');
-  if (normalizeSelections(chapterSettings?.genre).includes('Custom') && chapterSettings?.customGenre?.trim()) continuationGenres.push(chapterSettings.customGenre.trim());
+  const continuationGenres = normalizeGenreSelections(chapterSettings?.genre).filter(item => item !== 'Auto' && item !== 'Custom');
+  if (normalizeGenreSelections(chapterSettings?.genre).includes('Custom') && chapterSettings?.customGenre?.trim()) continuationGenres.push(chapterSettings.customGenre.trim());
   if (continuationGenres.length) parts.push('Continue using this genre blend: ' + continuationGenres.join(' + ') + '.');
   const savedDirection = chapterDirectionText(chapterSettings);
   if (savedDirection) parts.push(savedDirection);
@@ -1811,7 +1820,7 @@ export default function useStorybook() {
       mode,
       manual: isManual,
       genre: 'Auto',
-      lengthMode: 'Short',
+      lengthMode: 'Auto',
       lengthLabel: '',
       chapter_number: chapterNumber,
       saved: false
