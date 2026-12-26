@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { CHAPTER_RANGES, FORMAT_DESCRIPTIONS, PERSPECTIVES, AUDIENCES, FORMATS, LANGUAGES, GENRES, LENGTH_OPTIONS } from './story/storyOptions';
+import { CHAPTER_RANGES, FORMAT_DESCRIPTIONS, PERSPECTIVES, AUDIENCES, FORMATS, PLOT_STRUCTURES, LANGUAGES, GENRES, LENGTH_OPTIONS } from './story/storyOptions';
 import { generateInitialCover, maybeRefreshCover } from './story/coverGenerator';
 import { apiUrl } from '../lib/api';
 
@@ -21,7 +21,12 @@ const primarySelection = (value, fallback = 'Auto') => {
 };
 
 const normalizePerspective = value => ['First person', 'Second person', 'Third person'].includes(value) ? value : 'Third person';
-const normalizeAudience = value => normalizeSelections(value).map(item => ({ 'Young adult': 'Young adults', Adult: 'Adults' }[item] || item));
+const normalizeAudience = value => {
+  const values = normalizeSelections(value, []);
+  if (values.includes('Auto')) return ['Auto'];
+  if (values.includes('All ages')) return ['All ages'];
+  return values.map(item => ({ 'Young adult': 'Young adults', Adult: 'Adults' }[item] || item));
+};
 const normalizeFormat = value => normalizeSelections(value, ['Auto']).map(item => item === 'Episodic' ? 'Episodic series' : item);
 
 const countWords = (text) =>
@@ -36,6 +41,7 @@ function resolveRange(mode, wordMin, wordMax) {
     return [min, max];
   }
 
+  if (mode === 'Auto') return [0, 0];
   const preset = CHAPTER_RANGES[mode] || CHAPTER_RANGES.Short;
   return [preset[0], preset[1]];
 }
@@ -263,7 +269,7 @@ const DEFAULT_STORY_SETTINGS = {
 const DEFAULT_CHAPTER = {
   genre: ['Auto'],
   customGenre: '',
-  lengthMode: 'Short',
+  lengthMode: 'Auto',
   wordMin: '',
   wordMax: '',
   tone: '',
@@ -372,7 +378,7 @@ const storyConfigurationSchema = {
     perspective: { type: 'string', enum: PERSPECTIVES },
     audience: { type: 'array', items: { type: 'string', enum: AUDIENCES } },
     format: { type: 'array', items: { type: 'string', enum: FORMATS } },
-    language: { type: 'string', enum: LANGUAGES },
+    language: { type: 'string' },
     genre: { type: 'array', items: { type: 'string', enum: GENRES } },
     customGenre: { type: 'string' },
     setting: { type: 'string' },
@@ -399,7 +405,7 @@ const storyConfigurationSchema = {
       properties: {
         timeAtmosphere: { type: 'string' },
         narrativeTense: { type: 'string', enum: ['Auto', 'Past tense', 'Present tense'] },
-        plotStructure: { type: 'string', enum: ['Auto', 'Three-act structure', "Hero's Journey", 'Mystery / reveal structure', 'Non-linear timeline', 'Circular structure', 'Multiple timelines', 'Episodic structure'] },
+        plotStructure: { type: 'string', enum: PLOT_STRUCTURES },
         worldRules: { type: 'string' },
         worldDetails: { type: 'string' },
         themes: { type: 'string' },
@@ -731,7 +737,7 @@ function genPrompt(book, currentInstruction, chapterSettings) {
           ? 'Continue the same connected narrative, advancing the larger plot and developing characters and conflicts naturally across chapters.'
           : format === 'Serialized chapters'
             ? 'Continue the ongoing serialized narrative. Make meaningful progress in this installment and end with an appropriate hook or unresolved question that encourages the next installment.'
-            : 'Choose the narrative structure best suited to the story idea and keep it consistent. Maintain continuity where appropriate and give each entry an ending that suits the chosen structure.';
+            : 'Continue in the selected format using its established structural conventions. Maintain continuity where appropriate and give each entry an ending that suits the chosen format.';
 
   const entryLabel = formatEntryLabel(format);
 
@@ -795,7 +801,9 @@ function genPrompt(book, currentInstruction, chapterSettings) {
     );
   } else {
     parts.push(
-      `Length for ${lengthLabel}: write a reasonably full, developed narrative.`
+      chapterSettings?.lengthMode === 'Auto'
+        ? `Length for ${lengthLabel}: decide the appropriate word count from the complexity, number of scenes, dialogue, emotional beats, and narrative needs of this entry. Include every necessary scene and detail; do not force a preset length, truncate the story, or add filler.`
+        : `Length for ${lengthLabel}: write a reasonably full, developed narrative.`
     );
   }
 
@@ -886,6 +894,8 @@ function continuePrompt(book, currentBody, pendingInstruction, chapterSettings) 
     parts.push(
       `The ${entryLabel} needs to reach roughly ${min.toLocaleString()} words TOTAL. Continue the narrative rather than summarizing it, developing events naturally toward the target length without unnecessary filler.`
     );
+  } else if (chapterSettings?.lengthMode === 'Auto') {
+    parts.push(`Automatically determine the appropriate total length for this ${entryLabel} from its narrative complexity and remaining story beats. Continue naturally without arbitrary truncation or filler.`);
   }
 
   if (pendingInstruction && pendingInstruction.trim()) {
