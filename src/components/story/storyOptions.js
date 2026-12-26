@@ -1,5 +1,7 @@
+import languageCatalog from './languages.json';
+
 // Word-count ranges for one chapter / entry.
-export const CHAPTER_RANGES = { Short: [300, 600], Medium: [600, 1200], Long: [1200, 3000] };
+export const CHAPTER_RANGES = { Short: [500, 1000], Medium: [1000, 2000], Long: [2000, 4000] };
 export const LENGTH_OPTIONS = ['Auto', 'Short', 'Medium', 'Long', 'Custom'];
 export const PERSPECTIVES = ['First person', 'Second person', 'Third person'];
 export const AUDIENCES = ['Auto','Children','Children: boys','Children: girls','Teenagers','Teenage boys','Teenage girls','Young adults','Young adult men','Young adult women','Adults','Adult men','Adult women','All ages'];
@@ -213,9 +215,20 @@ export const PLOT_STRUCTURES = [
   "Episodic quest",
   "Open-ended structure"
 ];
-import languageCatalog from './languages.json';
-export const LANGUAGE_CATALOG = languageCatalog;
-export const LANGUAGES = ['Auto', ...languageCatalog.map(language => language.name)];
+export const LANGUAGE_CATALOG = [
+  ...languageCatalog,
+  { code: 'zh-Hans', name: 'Chinese (Simplified)', type: 'script variant', scope: 'variant' },
+  { code: 'zh-Hant', name: 'Chinese (Traditional)', type: 'script variant', scope: 'variant' },
+  { code: 'sr-Latn', name: 'Serbian (Latin)', type: 'script variant', scope: 'variant' },
+  { code: 'sr-Cyrl', name: 'Serbian (Cyrillic)', type: 'script variant', scope: 'variant' },
+  { code: 'az-Latn', name: 'Azerbaijani (Latin)', type: 'script variant', scope: 'variant' },
+  { code: 'az-Cyrl', name: 'Azerbaijani (Cyrillic)', type: 'script variant', scope: 'variant' },
+  { code: 'uz-Latn', name: 'Uzbek (Latin)', type: 'script variant', scope: 'variant' },
+  { code: 'uz-Cyrl', name: 'Uzbek (Cyrillic)', type: 'script variant', scope: 'variant' },
+  { code: 'mn-Mong', name: 'Mongolian (Traditional Mongolian script)', type: 'script variant', scope: 'variant' },
+  { code: 'mn-Cyrl', name: 'Mongolian (Cyrillic)', type: 'script variant', scope: 'variant' }
+].sort((a, b) => a.name.localeCompare(b.name));
+export const LANGUAGES = ['Auto', ...LANGUAGE_CATALOG.map(language => language.name)];
 
 // Multiple chapter genres can be combined. The first selected genre is primary.
 export const GENRES = [
